@@ -73,6 +73,16 @@ label.f textarea{min-height:110px;resize:vertical;font-size:.85rem}
 .card.in{transform:rotateY(-90deg);transition:none}
 .card-label{font-family:var(--display);color:var(--blue);font-size:1rem}
 .passage{white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:12px 14px;font-size:.95rem;max-height:42vh;overflow:auto;overflow-wrap:anywhere}
+.choices.ox{flex-direction:row}
+.choices.ox li{flex:1;min-width:0}
+.choices.ox .choice{flex-direction:column;align-items:center;justify-content:center;font-family:var(--display);font-size:2rem;min-height:84px}
+.choices.ox .num{display:none}
+.choices.ox .tag{margin:0}
+.order .choice[aria-pressed="true"] .tag{color:var(--blue)}
+.seq{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;counter-reset:s}
+.seq li{counter-increment:s;display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--blue);background:var(--blue-soft);border-radius:12px;padding:9px 12px;overflow-wrap:anywhere}
+.seq li::before{content:counter(s);font-family:var(--display);color:var(--blue);min-width:1.2em}
+.seq .num{color:var(--muted)}
 .qtext{font-size:1.3rem;line-height:1.5;font-weight:700;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;background:var(--blue-soft);border-left:6px solid var(--blue);border-radius:10px;padding:12px 14px}
 .qtext::before{content:"Q";font-family:var(--display);font-weight:400;color:var(--blue);margin-right:8px}
 .choices{display:flex;flex-direction:column;gap:8px;list-style:none;margin:0;padding:0}
@@ -169,7 +179,7 @@ var ONLINE = !!API_URL;
 var app = document.getElementById('app');
 var NUMS = '①②③④⑤⑥⑦⑧⑨⑩';
 var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-var SAMPLE = {"title":"맛보기 3문제","questions":[{"type":"choice","passage":"","q":"다음 중 'happy'와 뜻이 가장 비슷한 단어는?","choices":["sad","glad","angry","tired"],"answers":[1],"explain":"glad는 '기쁜'이라는 뜻으로 happy와 비슷합니다. sad(슬픈), angry(화난), tired(피곤한)는 뜻이 다릅니다.","translation":""},{"type":"short","passage":"","q":"빈칸에 알맞은 말을 쓰세요.\nI ____ a student. (나는 학생이다.)","answer":"am","accept":["am"],"explain":"주어가 I일 때 be동사는 am을 씁니다.","translation":""},{"type":"choice","passage":"","q":"다음 중 소수(素數)를 모두 고르면?","choices":["2","9","11","15"],"answers":[0,2],"explain":"2와 11이 소수이고, 9는 3×3, 15는 3×5로 나누어집니다.","translation":""}]};
+var SAMPLE = {"title":"맛보기 5문제","questions":[{"type":"choice","passage":"","q":"다음 중 'happy'와 뜻이 가장 비슷한 단어는?","choices":["sad","glad","angry","tired"],"answers":[1],"explain":"glad는 '기쁜'이라는 뜻으로 happy와 비슷합니다. sad(슬픈), angry(화난), tired(피곤한)는 뜻이 다릅니다.","translation":""},{"type":"short","passage":"","q":"빈칸에 알맞은 말을 쓰세요.\nI ____ a student. (나는 학생이다.)","answer":"am","accept":["am"],"explain":"주어가 I일 때 be동사는 am을 씁니다.","translation":""},{"type":"choice","passage":"","q":"다음 중 소수(素數)를 모두 고르면?","choices":["2","9","11","15"],"answers":[0,2],"explain":"2와 11이 소수이고, 9는 3×3, 15는 3×5로 나누어집니다.","translation":""},{"type":"choice","passage":"","q":"맞으면 O, 틀리면 X를 고르세요.\n지구는 태양의 둘레를 돈다.","choices":["O","X"],"answers":[0],"explain":"지구는 1년에 한 바퀴씩 태양의 둘레를 돕니다(공전).","translation":""},{"type":"order","passage":"","q":"작은 수부터 차례대로 늘어놓으세요.","choices":["0.5","1/4","0.75"],"answers":[1,0,2],"explain":"1/4은 0.25이므로 0.25 < 0.5 < 0.75 순서입니다.","translation":""}]};
 
 function $(s, r){ return (r || document).querySelector(s); }
 function esc(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
@@ -347,6 +357,7 @@ function aggregate(){
       if (bad) st.wrong++;
       if (qs[i].type === 'choice' && Array.isArray(g)) g.forEach(function(c){ st.picks[c] = (st.picks[c] || 0) + 1; });
       else if (qs[i].type === 'short' && bad && typeof g === 'string' && g) st.picks[g] = (st.picks[g] || 0) + 1;
+      else if (qs[i].type === 'order' && bad && Array.isArray(g) && g.length){ var sk = seqText(g); st.picks[sk] = (st.picks[sk] || 0) + 1; }
     }
   });
   var ranked = stats.filter(function(s){ return s.wrong > 0; }).sort(function(a, b){ return b.wrong - a.wrong || a.i - b.i; });
@@ -449,15 +460,16 @@ function viewReview(){
   if (q.passage) h += '<div class="passage" tabindex="0">' + esc(q.passage) + '</div>';
   h += '<p class="qtext">' + esc(q.q) + '</p>';
   if (q.type === 'choice'){
-    h += '<ul class="choices">' + q.choices.map(function(c, i){
+    h += '<ul class="' + chCls(q) + '">' + q.choices.map(function(c, i){
       var right = q.answers.indexOf(i) >= 0, n = s.picks[i] || 0;
       return '<li><div class="choice' + (rv.show ? (right ? ' ok' : n ? ' no' : '') : '') + '"><span class="num">' + NUMS[i] + '</span><span class="txt">' + esc(c) + '</span>'
         + '<span class="tag">' + (rv.show ? (right ? '정답 · ' : '') + n + '명' : '') + '</span></div></li>';
     }).join('') + '</ul>';
-  } else if (rv.show){
+  } else {
+    if (q.type === 'order') h += plainItems(q);
     var wrongs = Object.keys(s.picks).sort(function(x, y){ return s.picks[y] - s.picks[x]; }).slice(0, 6);
-    h += '<p class="kv"><b>정답</b>' + esc(q.answer) + '</p>';
-    if (wrongs.length) h += '<p class="kv"><b>많이 쓴 오답</b>' + wrongs.map(function(w){ return esc(w) + ' (' + s.picks[w] + '명)'; }).join(', ') + '</p>';
+    if (rv.show) h += q.type === 'order' ? '<p class="kv"><b>올바른 순서</b></p>' + orderBack(q, q.answers) : '<p class="kv"><b>정답</b>' + esc(q.answer) + '</p>';
+    if (rv.show && wrongs.length) h += '<p class="kv"><b>' + (q.type === 'order' ? '많이 고른 틀린 순서' : '많이 쓴 오답') + '</b>' + wrongs.map(function(w){ return esc(w) + ' (' + s.picks[w] + '명)'; }).join(', ') + '</p>';
   }
   if (rv.show){
     if (q.translation) h += '<div class="note"><h3>해석</h3>' + esc(q.translation) + '</div>';
@@ -481,7 +493,7 @@ function blockList(q, opts){
   }).join('') + '</ul>';
 }
 function rankList(top){ return '<ol class="rank">' + top.map(function(p, i){ return '<li><span>' + (i + 1) + '등 · ' + p.num + '번 ' + esc(p.name) + '</span><span>' + p.score + '점</span></li>'; }).join('') + '</ol>'; }
-function answerLine(q, info){ return q.type === 'choice' ? (info.answers || []).map(function(a){ return NUMS[a] + ' ' + q.choices[a]; }).join(', ') : info.answer; }
+function answerLine(q, info){ return q.type === 'order' ? (info.answers || []).map(function(a){ return NUMS[a] + ' ' + q.choices[a]; }).join(' → ') : q.type === 'choice' ? (info.answers || []).map(function(a){ return NUMS[a] + ' ' + q.choices[a]; }).join(', ') : info.answer; }
 function notes(info){
   return (info.translation ? '<div class="note"><h3>해석</h3>' + esc(info.translation) + '</div>' : '') + (info.explain ? '<div class="note"><h3>해설</h3>' + esc(info.explain) + '</div>' : '');
 }
@@ -502,11 +514,12 @@ function viewHost(){
     h += '<div class="live-mid"><div class="bubble"><span id="timer">' + Math.ceil(leftNow(H) / 1000) + '</span><small>초</small></div>'
       + '<button class="btn" data-act="hreveal">질문 끝내기</button>'
       + '<div class="bubble"><span>' + H.answered + '</span><small>/ ' + H.total + '명 답함</small></div></div>';
-    h += q.type === 'choice' ? blockList(q, {}) : '<p class="muted" style="text-align:center">학생들이 답을 직접 써서 내는 문제예요.</p>';
+    h += q.type === 'short' ? '<p class="muted" style="text-align:center">학생들이 답을 직접 써서 내는 문제예요.</p>' : blockList(q, {}) + (q.type === 'order' ? '<p class="muted" style="text-align:center">학생들이 항목을 올바른 차례대로 누르는 문제예요.</p>' : '');
   } else if (H.phase === 'reveal' && q){
     h += '<div class="live-q">' + esc(q.q) + '</div>';
     h += '<p class="count" style="text-align:center">' + H.total + '명 중 ' + (H.right || 0) + '명 정답</p>';
     if (q.type === 'choice') h += blockList(q, { answers: H.answers || [], counts: H.counts || {} });
+    else if (q.type === 'order') h += '<section class="panel stack" style="font-size:1.3rem"><h2>올바른 순서</h2>' + orderBack(q, H.answers || []) + '</section>';
     else {
       var wrongs = Object.keys(H.counts || {}).sort(function(a, b){ return H.counts[b] - H.counts[a]; }).slice(0, 6);
       h += '<section class="panel stack"><p class="kv" style="font-size:1.4rem"><b>정답</b>' + esc(H.answer) + '</p>'
@@ -549,7 +562,8 @@ function viewLive(){
         if (q.multi) h += '<p class="muted">답이 여러 개예요. 모두 고른 뒤 확인을 누르세요.</p>';
         h += blockList(q, { act: q.multi ? 'toggle' : 'lpick' });
         if (q.multi) h += '<button class="btn primary" data-act="lmulti">확인</button>';
-      } else h += '<form class="answer-form" id="live-short"><input type="text" id="live-answer" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="답을 쓰세요" aria-label="답"><button class="btn primary" type="submit">확인</button></form>';
+      } else if (q.type === 'order') h += orderFront(q, 'losubmit');
+      else h += '<form class="answer-form" id="live-short"><input type="text" id="live-answer" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="답을 쓰세요" aria-label="답"><button class="btn primary" type="submit">확인</button></form>';
     }
   } else if (L.phase === 'reveal' && q){
     var m = L.mine || { ok: false, pts: 0 };
@@ -607,6 +621,29 @@ function startPlay(set, opts){
     first: order.map(function(){ return 0; }), picks: order.map(function(){ return ''; }), firstScore: null, back: null, send: '' };
   state.view = 'play'; render(); window.scrollTo(0, 0);
 }
+/* ---------- 문제 유형 도우미 (진위형은 보기가 O, X인 선다형 / 순서배열형은 choices가 섞인 항목, answers가 올바른 차례) ---------- */
+function isOX(q){ return q.type === 'choice' && q.choices.length === 2 && q.choices[0] === 'O' && q.choices[1] === 'X'; }
+function chCls(q){ return 'choices' + (isOX(q) ? ' ox' : ''); }
+function seqText(seq){ return (Array.isArray(seq) ? seq : []).map(function(i){ return NUMS[i] || '?'; }).join(' → '); }
+function plainItems(q){ return '<ul class="' + chCls(q) + '">' + q.choices.map(function(c, i){ return '<li><div class="choice"><span class="num">' + NUMS[i] + '</span><span class="txt">' + esc(c) + '</span></div></li>'; }).join('') + '</ul>'; }
+function orderFront(q, act){
+  return '<p class="muted">올바른 차례대로 하나씩 눌러 주세요. 다시 누르면 취소돼요.</p><ul class="choices order">' + q.choices.map(function(c, i){
+    return '<li><button class="choice" data-act="otap" data-i="' + i + '" aria-pressed="false"><span class="num">' + NUMS[i] + '</span><span class="txt">' + esc(c) + '</span><span class="tag"></span></button></li>';
+  }).join('') + '</ul><div class="row"><button class="btn primary" data-act="' + act + '">확인</button><button class="btn" data-act="oreset">다시 고르기</button></div>';
+}
+function orderBack(q, answers){ return '<ol class="seq">' + (answers || []).map(function(i){ return '<li><span class="num">' + NUMS[i] + '</span><span>' + esc(q.choices[i]) + '</span></li>'; }).join('') + '</ol>'; }
+function orderTap(t){
+  var all = [].slice.call(app.querySelectorAll('.order .choice')), k = t ? +t.dataset.ord || 0 : -1;
+  if (k < 0) all.forEach(function(b){ delete b.dataset.ord; });
+  else if (k) all.forEach(function(b){ var o = +b.dataset.ord || 0; if (o === k) delete b.dataset.ord; else if (o > k) b.dataset.ord = o - 1; });
+  else t.dataset.ord = all.filter(function(b){ return b.dataset.ord; }).length + 1;
+  all.forEach(function(b){ var o = b.dataset.ord; b.setAttribute('aria-pressed', o ? 'true' : 'false'); b.querySelector('.tag').textContent = o ? o + '번째' : ''; });
+}
+function orderSeq(){
+  var all = [].slice.call(app.querySelectorAll('.order .choice')), done = all.filter(function(b){ return b.dataset.ord; });
+  if (done.length < all.length){ toast('모든 항목을 차례대로 눌러 주세요.'); return null; }
+  return done.sort(function(a, b){ return a.dataset.ord - b.dataset.ord; }).map(function(b){ return +b.dataset.i; });
+}
 function curQ(){ var p = state.play; return p.set.questions[p.queue[p.pos]]; }
 function norm(s){ return String(s).toLowerCase().replace(/[\s.,!?'"“”‘’·~\-()\[\]]/g, ''); }
 function grade(given){
@@ -615,6 +652,8 @@ function grade(given){
   if (q.type === 'choice'){
     var a = q.answers.slice().sort(), g = given.slice().sort();
     ok = a.length === g.length && a.every(function(v, i){ return v === g[i]; });
+  } else if (q.type === 'order'){
+    ok = given.length === q.answers.length && given.every(function(v, i){ return v === q.answers[i]; });
   } else {
     var n = norm(given);
     ok = !!n && [q.answer].concat(q.accept || []).some(function(x){ return norm(x) === n; });
@@ -681,10 +720,12 @@ function viewPlay(){
     h += '<p class="qtext">' + esc(q.q) + '</p>';
     if (q.type === 'choice'){
       if (multi) h += '<p class="muted">답이 여러 개예요. 모두 고른 뒤 확인을 누르세요.</p>';
-      h += '<ul class="choices">' + q.choices.map(function(c, i){
+      h += '<ul class="' + chCls(q) + '">' + q.choices.map(function(c, i){
         return '<li><button class="choice" data-act="' + (multi ? 'toggle' : 'pick') + '" data-i="' + i + '"' + (multi ? ' aria-pressed="false"' : '') + '><span class="num">' + NUMS[i] + '</span><span class="txt">' + esc(c) + '</span></button></li>';
       }).join('') + '</ul>';
       if (multi) h += '<button class="btn primary" data-act="submit-multi">확인</button>';
+    } else if (q.type === 'order'){
+      h += orderFront(q, 'osubmit');
     } else {
       h += '<form class="answer-form" id="short-form"><input type="text" id="short-answer" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="답을 쓰세요" aria-label="답"><button class="btn primary" type="submit">확인</button></form>';
     }
@@ -693,11 +734,13 @@ function viewPlay(){
       + '<div><h2>' + (b.ok ? (p.streak >= 3 ? '정답! ' + p.streak + '연속' : '정답!') : '아쉬워요') + '</h2><span class="muted">' + esc(label) + '</span></div></div>';
     h += '<p class="qtext" style="font-size:1rem">' + esc(q.q) + '</p>';
     if (q.type === 'choice'){
-      h += '<ul class="choices">' + q.choices.map(function(c, i){
+      h += '<ul class="' + chCls(q) + '">' + q.choices.map(function(c, i){
         var right = q.answers.indexOf(i) >= 0, picked = b.given.indexOf(i) >= 0;
         return '<li><div class="choice' + (right ? ' ok' : picked ? ' no' : '') + '"><span class="num">' + NUMS[i] + '</span><span class="txt">' + esc(c) + '</span>'
           + (right ? '<span class="tag">정답</span>' : picked ? '<span class="tag">내가 고른 답</span>' : '') + '</div></li>';
       }).join('') + '</ul>';
+    } else if (q.type === 'order'){
+      h += '<p class="kv"><b>올바른 순서</b></p>' + orderBack(q, q.answers) + (b.ok ? '' : '<p class="kv"><b>내가 고른 순서</b>' + esc(seqText(b.given)) + '</p>');
     } else {
       h += '<p class="kv"><b>정답</b>' + esc(q.answer) + '</p><p class="kv"><b>내 답</b>' + esc(b.given || '(안 씀)') + (b.self ? ' <span class="badge">정답으로 인정</span>' : '') + '</p>';
       if (!b.ok) h += '<div class="row"><button class="btn small" data-act="override">표현만 다르고 내 답도 맞아요</button></div>';
@@ -728,16 +771,18 @@ function viewStudy(){
     h += '<span class="card-label">공부하기 · 문제 ' + (s.pos + 1) + '</span>';
     if (q.passage) h += '<div class="passage" tabindex="0">' + esc(q.passage) + '</div>';
     h += '<p class="qtext">' + esc(q.q) + '</p>';
-    if (q.type === 'choice') h += '<ul class="choices">' + q.choices.map(function(c, i){ return '<li><div class="choice"><span class="num">' + NUMS[i] + '</span><span class="txt">' + esc(c) + '</span></div></li>'; }).join('') + '</ul>';
+    if (q.type === 'choice') h += '<ul class="' + chCls(q) + '">' + q.choices.map(function(c, i){ return '<li><div class="choice"><span class="num">' + NUMS[i] + '</span><span class="txt">' + esc(c) + '</span></div></li>'; }).join('') + '</ul>';
+    if (q.type === 'order') h += '<p class="muted">아래 항목을 올바른 차례로 늘어놓아 보세요.</p>' + plainItems(q);
     h += '<p class="muted">답을 머릿속으로 떠올린 다음 카드를 뒤집어 보세요.</p>'
       + '<button class="btn primary" data-act="sflip">카드 뒤집기 (정답 보기)</button>';
   } else {
     h += '<span class="card-label">문제 ' + (s.pos + 1) + ' · 정답</span>'
       + '<p class="qtext" style="font-size:1rem">' + esc(q.q) + '</p>';
-    if (q.type === 'choice') h += '<ul class="choices">' + q.choices.map(function(c, i){
+    if (q.type === 'choice') h += '<ul class="' + chCls(q) + '">' + q.choices.map(function(c, i){
       var right = q.answers.indexOf(i) >= 0;
       return '<li><div class="choice' + (right ? ' ok' : '') + '"><span class="num">' + NUMS[i] + '</span><span class="txt">' + esc(c) + '</span>' + (right ? '<span class="tag">정답</span>' : '') + '</div></li>';
     }).join('') + '</ul>';
+    else if (q.type === 'order') h += '<p class="kv"><b>올바른 순서</b></p>' + orderBack(q, q.answers);
     else h += '<p class="kv" style="font-size:1.2rem"><b>정답</b>' + esc(q.answer) + '</p>';
     if (q.translation) h += '<div class="note"><h3>해석</h3>' + esc(q.translation) + '</div>';
     if (q.explain) h += '<div class="note"><h3>해설</h3>' + esc(q.explain) + '</div>';
@@ -815,6 +860,7 @@ app.addEventListener('click', function(ev){
   }
   else if (act === 'ljoin'){ run(async function(){ await api('liveJoin', { num: me.num, name: me.name }); await studentPoll(); state.view = 'live'; render(); window.scrollTo(0, 0); }); }
   else if (act === 'lpick'){ run(function(){ return liveAnswer([+t.dataset.i]); }); }
+  else if (act === 'losubmit'){ var lo = orderSeq(); if (lo) run(function(){ return liveAnswer(lo); }); }
   else if (act === 'lmulti'){
     var lp = [].map.call(app.querySelectorAll('.block[aria-pressed="true"]'), function(b){ return +b.dataset.i; });
     if (!lp.length){ toast('답을 하나 이상 골라 주세요.'); return; }
@@ -887,6 +933,9 @@ app.addEventListener('click', function(ev){
     grade(picks);
   }
   else if (act === 'override'){ overrideCorrect(); }
+  else if (act === 'otap'){ orderTap(t); }
+  else if (act === 'oreset'){ orderTap(null); }
+  else if (act === 'osubmit'){ var os = orderSeq(); if (os) grade(os); }
   else if (act === 'next'){ next(); }
   else if (act === 'retry'){ retryWrong(); }
   else if (act === 'resend'){ sendResult(); }
@@ -951,7 +1000,7 @@ document.addEventListener('keydown', function(ev){
   if (p.back){ if (ev.key === 'Enter' && tag !== 'button'){ ev.preventDefault(); next(); } return; }
   if (tag === 'input') return;
   var q = curQ(), n = parseInt(ev.key, 10);
-  if (q.type === 'choice' && n >= 1 && n <= q.choices.length){ var b = app.querySelector('.choice[data-i="' + (n - 1) + '"]'); if (b) b.click(); }
+  if (q.type !== 'short' && n >= 1 && n <= q.choices.length){ var b = app.querySelector('.choice[data-i="' + (n - 1) + '"]'); if (b) b.click(); }
 });
 
 render();
