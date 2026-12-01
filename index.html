@@ -67,10 +67,10 @@ label.f textarea{min-height:110px;resize:vertical;font-size:.85rem}
 .dot.ok{background:var(--blue)}
 .dot.no{background:var(--pen)}
 .dot.now{outline:2px solid var(--ink);outline-offset:1px}
-.stage{perspective:1200px}
-.card{background:var(--card);border-radius:22px;padding:22px 20px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:14px;transition:transform .17s ease-in}
-.card.out{transform:rotateY(90deg)}
-.card.in{transform:rotateY(-90deg);transition:none}
+.stage{display:block}
+.card{background:var(--card);border-radius:22px;padding:22px 20px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:14px;transition:opacity .12s ease-out}
+.card.out{opacity:0}
+.card.in{opacity:0;transition:none}
 .card-label{font-family:var(--display);color:var(--blue);font-size:1rem}
 .tabs.sub{box-shadow:none;background:var(--bg);margin-top:12px}
 .tabs.sub button{min-height:38px;font-size:1rem}
@@ -87,6 +87,9 @@ label.f textarea{min-height:110px;resize:vertical;font-size:.85rem}
 .knote-body ul:last-child{margin-bottom:0}
 .knote-body li{line-height:1.65;overflow-wrap:anywhere}
 .knote .btn.on{background:var(--ok);border-color:var(--ok);color:var(--card)}
+.reveal{display:flex;flex-direction:column;gap:12px;border-top:2px dashed var(--line);padding-top:14px}
+@media (prefers-reduced-motion: no-preference){.reveal{animation:reveal .22s ease-out}}
+@keyframes reveal{from{opacity:0;transform:translateY(6px)}}
 .cfront{font-family:var(--display);font-size:1.7rem;line-height:1.4;text-align:center;padding:30px 6px;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .cfront.small{font-size:1.15rem;padding:0;text-align:left;color:var(--blue)}
 .cback{font-size:1.1rem;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border-radius:12px;padding:14px 16px}
@@ -771,7 +774,7 @@ function flip(fn){
     var n = $('.card'); if (!n) return;
     n.classList.add('in');
     requestAnimationFrame(function(){ requestAnimationFrame(function(){ n.classList.remove('in'); }); });
-  }, 170);
+  }, 120);
 }
 function viewPlay(){
   var p = state.play, q = curQ(), b = p.back, multi = q.type === 'choice' && q.answers.length > 1;
@@ -876,36 +879,40 @@ function studyMove(d){
   if (s.pos + d < 0 || s.pos + d >= n) return;
   s.pos += d; s.show = false; render(); window.scrollTo(0, 0);
 }
-function studyFlip(){ var s = state.study; flip(function(){ s.show = !s.show; render(); var b = $('[data-act="sflip"]'); if (b) b.focus({ preventScroll: true }); }); }
+function studyFlip(){
+  var s = state.study; s.show = !s.show; render();
+  var b = $('[data-act="sflip"]'); if (b) b.focus({ preventScroll: true });
+  var r = $('.reveal'); if (r) r.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
+}
+// 공부 모드의 문제 카드: 문제는 그대로 두고, [정답 보기]를 누르면 바로 아래에 정답과 해설이 나타난다
 function viewStudy(){
   var s = state.study, qs = s.set.questions, q = qs[s.pos], last = s.pos + 1 >= qs.length;
   var h = '<div class="topbar"><button class="btn small ghost" data-act="home">목록으로</button>'
     + '<span class="row"><span class="muted">' + esc(s.set.title) + '</span><span class="count">' + (s.pos + 1) + ' / ' + qs.length + '</span></span></div>';
   h += '<div class="stage"><article class="card">';
+  h += '<span class="card-label">공부하기 · 문제 ' + (s.pos + 1) + '</span>';
+  if (q.passage) h += '<div class="passage" tabindex="0">' + esc(q.passage) + '</div>'; h += figHtml(q);
+  h += '<p class="qtext">' + esc(q.q) + '</p>';
+  if (q.type === 'choice') h += '<ul class="' + chCls(q) + '">' + q.choices.map(function(c, i){
+    var right = s.show && q.answers.indexOf(i) >= 0;
+    return '<li><div class="choice' + (right ? ' ok' : '') + '"><span class="num">' + NUMS[i] + '</span><span class="txt">' + esc(c) + '</span>' + (right ? '<span class="tag">정답</span>' : '') + '</div></li>';
+  }).join('') + '</ul>';
+  if (q.type === 'order') h += '<p class="muted">아래 항목을 올바른 차례로 늘어놓아 보세요.</p>' + plainItems(q);
   if (!s.show){
-    h += '<span class="card-label">공부하기 · 문제 ' + (s.pos + 1) + '</span>';
-    if (q.passage) h += '<div class="passage" tabindex="0">' + esc(q.passage) + '</div>'; h += figHtml(q);
-    h += '<p class="qtext">' + esc(q.q) + '</p>';
-    if (q.type === 'choice') h += '<ul class="' + chCls(q) + '">' + q.choices.map(function(c, i){ return '<li><div class="choice"><span class="num">' + NUMS[i] + '</span><span class="txt">' + esc(c) + '</span></div></li>'; }).join('') + '</ul>';
-    if (q.type === 'order') h += '<p class="muted">아래 항목을 올바른 차례로 늘어놓아 보세요.</p>' + plainItems(q);
-    h += '<p class="muted">답을 머릿속으로 떠올린 다음 카드를 뒤집어 보세요.</p>'
-      + '<button class="btn primary" data-act="sflip">카드 뒤집기 (정답 보기)</button>';
+    h += '<p class="muted">답을 머릿속으로 떠올린 다음 정답을 확인해 보세요.</p>'
+      + '<button class="btn primary" data-act="sflip">정답 보기</button>';
   } else {
-    h += '<span class="card-label">문제 ' + (s.pos + 1) + ' · 정답</span>'
-      + '<p class="qtext" style="font-size:1rem">' + esc(q.q) + '</p>';
-    if (q.type === 'choice') h += '<ul class="' + chCls(q) + '">' + q.choices.map(function(c, i){
-      var right = q.answers.indexOf(i) >= 0;
-      return '<li><div class="choice' + (right ? ' ok' : '') + '"><span class="num">' + NUMS[i] + '</span><span class="txt">' + esc(c) + '</span>' + (right ? '<span class="tag">정답</span>' : '') + '</div></li>';
-    }).join('') + '</ul>';
+    h += '<div class="reveal">';
+    if (q.type === 'choice') h += '<p class="kv" style="font-size:1.2rem"><b>정답</b>' + q.answers.map(function(a){ return isOX(q) ? esc(q.choices[a]) : NUMS[a] + ' ' + esc(q.choices[a]); }).join(', ') + '</p>';
     else if (q.type === 'order') h += '<p class="kv"><b>올바른 순서</b></p>' + orderBack(q, q.answers);
     else h += '<p class="kv" style="font-size:1.2rem"><b>정답</b>' + esc(q.answer) + '</p>';
     if (q.translation) h += '<div class="note"><h3>해석</h3>' + esc(q.translation) + '</div>';
     if (q.explain) h += '<div class="note"><h3>해설</h3>' + esc(q.explain) + '</div>';
-    h += '<button class="btn" data-act="sflip">문제 다시 보기</button>';
+    h += '</div><button class="btn" data-act="sflip">정답 가리기</button>';
   }
   h += '</article></div>';
   h += '<div class="row" style="justify-content:center"><button class="btn" data-act="sprev"' + (s.pos ? '' : ' disabled') + '>이전</button>'
-    + (last ? '' : '<button class="btn' + (s.show ? ' primary' : '') + '" data-act="snext">다음 카드</button>')
+    + (last ? '' : '<button class="btn' + (s.show ? ' primary' : '') + '" data-act="snext">다음 문제</button>')
     + '<button class="btn' + (last && s.show ? ' primary' : '') + '" data-act="sgo">' + (last ? '공부 끝! 문제 풀기' : '바로 문제 풀기') + '</button></div>';
   return h;
 }
