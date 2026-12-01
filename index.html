@@ -377,7 +377,7 @@ function viewStudent(){
   var cls = state.cls, lv = state.live;
   if (lv && lv.on && lv.phase !== 'end') h += '<div class="live-banner row spread"><b>실시간 퀴즈가 열렸어요: ' + esc(lv.title) + '</b><button class="btn" data-act="ljoin">참여하기</button></div>';
   h += '<section class="panel"><div class="row spread"><h2>' + esc(cls ? cls.className : '우리 반') + ' · ' + esc(me.num) + '번 ' + esc(me.name) + '</h2>'
-    + '<button class="btn small ghost" data-act="leave">내가 아니에요</button></div>';
+    + '<button class="btn small" data-act="leave">로그아웃</button></div>';
   var study = state.smode !== 'test';
   h += '<div class="tabs sub" role="tablist"><button role="tab" data-act="smode" data-mode="study" aria-selected="' + study + '">공부 모드</button>'
     + '<button role="tab" data-act="smode" data-mode="test" aria-selected="' + !study + '">시험 모드</button></div>'
@@ -1163,7 +1163,7 @@ app.addEventListener('click', function(ev){
   else if (act === 'snext'){ studyMove(1); }
   else if (act === 'sgo'){ var sd = state.study; startPlay(sd.set, sd.preview ? { preview: true } : { setId: sd.setId }); }
   else if (act === 'sample'){ startPlay(SAMPLE, { preview: true }); }
-  else if (act === 'leave'){ state.myHist = null; me = null; lsSet('qc.me', null); state.cls = null; render(); }
+  else if (act === 'leave'){ state.myHist = null; me = null; lsSet('qc.me', null); state.cls = null; render(); toast('로그아웃했어요. 번호와 이름을 넣으면 다시 들어올 수 있어요.'); }
   else if (act === 'start'){ run(async function(){ var r = await api('loadSet', { setId: id }); startPlay(r.set, { setId: id }); }); }
   else if (act === 'logout'){ T = null; ssSet('qc.token', ''); render(); }
   else if (act === 'preview'){ run(async function(){ var r = await api('getSet', { token: T.token, setId: id }); startPlay(r.set, { preview: true, srcId: id }); }); }
