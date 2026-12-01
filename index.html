@@ -193,6 +193,7 @@ td.wrap{white-space:normal;min-width:140px}
 .qpick .row{flex-wrap:nowrap;justify-content:space-between;border-top:1px solid var(--line);padding-top:6px}
 .qpick .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .btn.on2{background:var(--marker);border-color:var(--marker);color:#1A2340;font-weight:700}
+.go-test{display:block;margin-top:10px;background:var(--marker);color:var(--ink);font-family:var(--display);font-size:1.15rem;line-height:1.4;border-radius:12px;padding:10px 14px;border-left:6px solid var(--pen)}
 .live-banner{background:var(--blue);color:var(--on-blue);border-radius:16px;padding:14px 16px}
 .live-banner .btn{border-color:transparent;color:var(--ink)}
 select.sel{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:4px 8px;min-height:36px;font:inherit;font-size:.88rem}
@@ -393,7 +394,7 @@ function viewStudent(){
   var study = state.smode !== 'test';
   h += '<div class="tabs sub" role="tablist"><button role="tab" data-act="smode" data-mode="study" aria-selected="' + study + '">공부 모드</button>'
     + '<button role="tab" data-act="smode" data-mode="test" aria-selected="' + !study + '">시험 모드</button></div>'
-    + '<p class="muted" style="padding-top:10px">' + (study ? '시험 모드로 풀기 전에 개념 카드를 한 장씩 넘기며 개념을 확인하고, 개념 문제로 이해했는지 풀어 봐요. 공부 모드는 기록에 남지 않아요.<br><b>공부가 끝나면 시험 모드에 들어가 문제를 풀어 봅시다.</b>' : '문제를 풀면 결과가 선생님께 전해져요. 틀린 문제는 다 맞힐 때까지 다시 나옵니다.') + '</p>';
+    + '<p class="muted" style="padding-top:10px">' + (study ? '시험 모드로 풀기 전에 개념 카드를 한 장씩 넘기며 개념을 확인하고, 개념 문제로 이해했는지 풀어 봐요. 공부 모드는 기록에 남지 않아요.<span class="go-test">공부가 끝나면 시험 모드에 들어가 문제를 풀어 봅시다.</span>' : '문제를 풀면 결과가 선생님께 전해져요. 틀린 문제는 다 맞힐 때까지 다시 나옵니다.') + '</p>';
   if (!cls) h += '<p class="muted" style="padding-top:10px">문제를 불러오는 중…</p>';
   else if (!cls.sets.length) h += '<p class="muted" style="padding-top:10px">아직 열린 문제가 없어요. 선생님이 문제를 열면 여기에 나옵니다.</p>';
   else if (study) cls.sets.forEach(function(s){
