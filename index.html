@@ -393,7 +393,7 @@ function viewStudent(){
   var study = state.smode !== 'test';
   h += '<div class="tabs sub" role="tablist"><button role="tab" data-act="smode" data-mode="study" aria-selected="' + study + '">공부 모드</button>'
     + '<button role="tab" data-act="smode" data-mode="test" aria-selected="' + !study + '">시험 모드</button></div>'
-    + '<p class="muted" style="padding-top:10px">' + (study ? '시험 모드로 풀기 전에 개념 카드를 한 장씩 넘기며 개념을 확인하고, 개념 문제로 이해했는지 풀어 봐요. 공부 모드는 기록에 남지 않아요.' : '문제를 풀면 결과가 선생님께 전해져요. 틀린 문제는 다 맞힐 때까지 다시 나옵니다.') + '</p>';
+    + '<p class="muted" style="padding-top:10px">' + (study ? '시험 모드로 풀기 전에 개념 카드를 한 장씩 넘기며 개념을 확인하고, 개념 문제로 이해했는지 풀어 봐요. 공부 모드는 기록에 남지 않아요.<br><b>공부가 끝나면 시험 모드에 들어가 문제를 풀어 봅시다.</b>' : '문제를 풀면 결과가 선생님께 전해져요. 틀린 문제는 다 맞힐 때까지 다시 나옵니다.') + '</p>';
   if (!cls) h += '<p class="muted" style="padding-top:10px">문제를 불러오는 중…</p>';
   else if (!cls.sets.length) h += '<p class="muted" style="padding-top:10px">아직 열린 문제가 없어요. 선생님이 문제를 열면 여기에 나옵니다.</p>';
   else if (study) cls.sets.forEach(function(s){
