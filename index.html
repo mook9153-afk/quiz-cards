@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>시험지 플래시카드</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <style>
@@ -23,9 +23,11 @@
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.65;padding:20px 16px 56px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:1rem;line-height:1.65;padding:20px max(16px,env(safe-area-inset-right)) calc(56px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+html{-webkit-text-size-adjust:100%}
+button,a.btn,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #app{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
-#app.wide{max-width:900px}
+#app.desk{max-width:1320px}
 h1,h2,h3{font-family:var(--display);font-weight:400;margin:0;text-wrap:balance;line-height:1.25}
 h1{font-size:1.9rem}
 h2{font-size:1.25rem}
@@ -40,7 +42,8 @@ button{cursor:pointer}
 .mark{background:linear-gradient(transparent 55%, var(--marker) 55%);padding:0 2px}
 
 .btn{border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:9px 16px;font-weight:500;min-height:44px}
-.btn:hover{border-color:var(--blue)}
+@media (hover:hover){.btn:hover{border-color:var(--blue)}}
+.btn:active{filter:brightness(.93)}
 .btn.primary{background:var(--blue);border-color:var(--blue);color:var(--on-blue);font-weight:700}
 .btn.small{min-height:36px;padding:4px 12px;font-size:.88rem;border-radius:10px}
 .btn.ghost{background:transparent}
@@ -88,6 +91,14 @@ label.f textarea{min-height:110px;resize:vertical;font-size:.85rem}
 .knote-body li{line-height:1.65;overflow-wrap:anywhere}
 .knote .btn.on{background:var(--ok);border-color:var(--ok);color:var(--card)}
 .reveal{display:flex;flex-direction:column;gap:12px;border-top:2px dashed var(--line);padding-top:14px}
+.paper{overflow:auto;max-height:58vh;border:1.5px solid var(--line);border-radius:12px;background:#fff;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.paper img{display:block;max-width:none;height:auto}
+.paper.msg{padding:28px 16px;display:flex;flex-direction:column;align-items:center;gap:10px;background:var(--bg)}
+.pq{font-family:var(--display);font-size:1.15rem;margin:0}
+.choices.nums{flex-direction:row;flex-wrap:wrap}
+.choices.nums li{flex:1 1 52px;min-width:0}
+.choices.nums .choice{justify-content:center;align-items:center;min-height:60px;padding:8px 4px}
+.choices.nums .num{font-size:1.7rem;line-height:1}
 .cfront{font-family:var(--display);font-size:1.7rem;line-height:1.4;text-align:center;padding:30px 6px;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .cfront.small{font-size:1.15rem;padding:0;text-align:left;color:var(--blue)}
 .cback{font-size:1.1rem;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border-radius:12px;padding:14px 16px}
@@ -107,7 +118,8 @@ label.f textarea{min-height:110px;resize:vertical;font-size:.85rem}
 .qtext::before{content:"Q";font-family:var(--display);font-weight:400;color:var(--blue);margin-right:8px}
 .choices{display:flex;flex-direction:column;gap:8px;list-style:none;margin:0;padding:0}
 .choice{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:11px 14px;min-height:48px;overflow-wrap:anywhere}
-button.choice:hover{border-color:var(--blue);background:var(--blue-soft)}
+@media (hover:hover){button.choice:hover{border-color:var(--blue);background:var(--blue-soft)}}
+button.choice:active{border-color:var(--blue);background:var(--blue-soft)}
 .choice[aria-pressed="true"]{border-color:var(--blue);background:var(--blue-soft)}
 .choice .num{font-family:var(--display);color:var(--blue);flex:none}
 .choice .txt{min-width:0;white-space:pre-wrap}
@@ -158,7 +170,7 @@ td.wrap{white-space:normal;min-width:140px}
 
 /* 실시간 퀴즈 */
 :root{--c1:#2C52DC;--c2:#B4307A;--c3:#0F7B6C;--c4:#7A4CC2}
-#app.full{max-width:1200px}
+#app.full{max-width:1400px}
 .live-q{font-family:var(--display);font-size:clamp(1.4rem,3.2vw,2.6rem);line-height:1.3;text-align:center;background:var(--card);border-radius:18px;padding:18px 22px;box-shadow:var(--shadow);white-space:pre-wrap;overflow-wrap:anywhere}
 .live-mid{display:flex;align-items:center;justify-content:space-between;gap:16px}
 .bubble{flex:none;width:96px;height:96px;border-radius:50%;background:var(--marker);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--display);font-size:2.2rem;line-height:1;font-variant-numeric:tabular-nums}
@@ -195,6 +207,52 @@ select.sel{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);
 .verdict.ok path{stroke:var(--ok)}
 .verdict.ok h2{color:var(--ok)}
 .verdict.no h2{color:var(--pen)}
+/* ---------- 학생 화면: 휴대폰·패드 (손가락으로 누르기 좋게) ---------- */
+@media (pointer:coarse){
+  .btn{min-height:50px;padding:11px 18px}
+  .btn.small{min-height:44px;padding:8px 14px;font-size:.92rem}
+  .tabs button{min-height:50px}
+  .tabs.sub button{min-height:46px}
+  .choice{min-height:58px;padding:15px 16px;font-size:1.05rem;align-items:center}
+  .answer-form input,label.f input{min-height:52px}
+  .answer-form .btn{flex:1 1 100px}
+  .order .choice{min-height:58px}
+}
+@media (max-width:520px){
+  body{padding-top:14px;padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
+  #app{gap:14px}
+  h1{font-size:1.6rem}
+  .panel,.knote{padding:14px}
+  .card{padding:18px 14px;border-radius:18px}
+  .qtext{font-size:1.2rem;padding:10px 12px}
+  .stu .set > .row > .btn{flex:1 1 100%}
+  .stu .set > .row > .row{flex:1 1 100%}
+  .stu .set > .row > .row .btn{flex:1 1 0}
+  .verdict svg{width:48px;height:48px}
+  .score{font-size:3.2rem}
+}
+/* 패드: 글자와 누르는 곳을 한 단계 키운다 */
+@media (min-width:700px){
+  html.stu{font-size:112.5%}
+  #app.stu{max-width:780px}
+}
+@media (min-width:700px) and (orientation:landscape){
+  #app.stu{max-width:860px}
+}
+/* ---------- 선생님 화면: 가로가 긴 컴퓨터 화면 ---------- */
+.tgrid{display:flex;flex-direction:column;gap:20px}
+@media (min-width:1000px){
+  html.desk body{padding:28px 36px 56px}
+  .desk .tgrid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);align-items:start}
+  .desk .tgrid.even{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)}
+  .desk .tgrid > .panel.side{position:sticky;top:20px}
+  .desk .stats .stat{padding:16px 20px}
+  .desk .stat b{font-size:2.1rem}
+  .desk table{font-size:.98rem}
+  .desk .miss .t{font-size:1rem}
+  .desk .card.review{max-width:1100px;width:100%;margin:0 auto;padding:28px 32px}
+  .desk .review .row:last-child{justify-content:center}
+}
 @media (prefers-reduced-motion: reduce){
   .card{transition:none}
   .verdict path{animation:none;stroke-dashoffset:0}
@@ -323,14 +381,14 @@ function viewStudent(){
   var study = state.smode !== 'test';
   h += '<div class="tabs sub" role="tablist"><button role="tab" data-act="smode" data-mode="study" aria-selected="' + study + '">공부 모드</button>'
     + '<button role="tab" data-act="smode" data-mode="test" aria-selected="' + !study + '">시험 모드</button></div>'
-    + '<p class="muted" style="padding-top:10px">' + (study ? '시험 모드로 풀기 전에 시험 문제에서 뽑은 핵심 정리를 읽고, 개념 문제로 이해했는지 확인해요. 공부 모드는 기록에 남지 않아요.' : '문제를 풀면 결과가 선생님께 전해져요. 틀린 문제는 다 맞힐 때까지 다시 나옵니다.') + '</p>';
+    + '<p class="muted" style="padding-top:10px">' + (study ? '시험 모드로 풀기 전에 개념 카드를 한 장씩 넘기며 개념을 확인하고, 개념 문제로 이해했는지 풀어 봐요. 공부 모드는 기록에 남지 않아요.' : '문제를 풀면 결과가 선생님께 전해져요. 틀린 문제는 다 맞힐 때까지 다시 나옵니다.') + '</p>';
   if (!cls) h += '<p class="muted" style="padding-top:10px">문제를 불러오는 중…</p>';
   else if (!cls.sets.length) h += '<p class="muted" style="padding-top:10px">아직 열린 문제가 없어요. 선생님이 문제를 열면 여기에 나옵니다.</p>';
   else if (study) cls.sets.forEach(function(s){
     var cn = s.concepts || 0, pn = s.practice || 0;
     h += '<div class="set"><div class="row spread"><div class="stack" style="gap:2px;min-width:0;flex:1 1 200px"><span class="set-title">' + esc(s.title) + '</span>'
-      + '<span class="muted">' + ([cn ? '핵심 정리 ' + cn + '개' : '', pn ? '개념 문제 ' + pn + '개' : '', pn ? '' : '문제 카드 ' + s.count + '장'].filter(Boolean).join(' · ')) + '</span></div>'
-      + '<span class="row">' + (cn ? '<button class="btn primary" data-act="cstudy" data-id="' + esc(s.id) + '">핵심 정리 읽기</button>' : '')
+      + '<span class="muted">' + ([cn ? '개념 카드 ' + cn + '장' : '', pn ? '개념 문제 ' + pn + '개' : '', pn ? '' : '문제 카드 ' + s.count + '장'].filter(Boolean).join(' · ')) + '</span></div>'
+      + '<span class="row">' + (cn ? '<button class="btn primary" data-act="cstudy" data-id="' + esc(s.id) + '">개념 카드</button>' : '')
       + (pn ? '<button class="btn' + (cn ? '' : ' primary') + '" data-act="pstudy" data-id="' + esc(s.id) + '">개념 문제 풀기</button>'
             : '<button class="btn' + (cn ? '' : ' primary') + '" data-act="study" data-id="' + esc(s.id) + '">문제 카드</button>') + '</span></div></div>';
   });
@@ -370,26 +428,26 @@ function viewTeacher(){
   if (!T.sets) return '<section class="panel"><p class="muted">불러오는 중…</p></section>';
   var h = '';
   if (T.live) h += '<div class="live-banner row spread"><b>실시간 퀴즈가 열려 있어요: ' + esc(T.live.title) + '</b><button class="btn" data-act="hresume">진행 화면으로</button></div>';
-  h += '<section class="panel"><div class="row spread"><h2>' + esc(T.className) + ' 문제 세트</h2><span class="row"><button class="btn small" data-act="thist">누적 기록</button><button class="btn small ghost" data-act="logout">로그아웃</button></span></div>'
+  h += '<div class="tgrid"><section class="panel"><div class="row spread"><h2>' + esc(T.className) + ' 문제 세트</h2><span class="row"><button class="btn small" data-act="thist">누적 기록</button><button class="btn small ghost" data-act="logout">로그아웃</button></span></div>'
     + '<div class="row" style="padding-top:8px"><label class="muted" for="live-limit">실시간 퀴즈 한 문제 시간</label><select class="sel" id="live-limit">'
     + [10, 20, 30, 60, 90].map(function(n){ return '<option value="' + n + '"' + (n === (state.limit || 20) ? ' selected' : '') + '>' + n + '초</option>'; }).join('') + '</select></div>';
   if (!T.sets.length) h += '<p class="muted" style="padding-top:10px">아직 세트가 없어요. 아래 [새 세트 만들기]의 순서대로 첫 세트를 올려 보세요.</p>';
   T.sets.forEach(function(s){
     h += '<div class="set"><div class="row spread"><div class="stack" style="gap:2px;min-width:0;flex:1 1 200px"><span class="set-title">' + esc(s.title) + '</span>'
-      + '<span class="row"><span class="muted">' + s.count + '문제' + (s.concepts ? ' · 핵심 정리 ' + s.concepts + '개' : '') + (s.practice ? ' · 개념 문제 ' + s.practice + '개' : '') + ' · 푼 학생 ' + s.results + '명</span>' + (s.open ? '<span class="badge">학생에게 보임</span>' : '<span class="badge warn">숨김</span>') + '</span></div>'
+      + '<span class="row"><span class="muted">' + s.count + '문제' + (s.concepts ? ' · 개념 카드 ' + s.concepts + '장' : '') + (s.practice ? ' · 개념 문제 ' + s.practice + '개' : '') + ' · 푼 학생 ' + s.results + '명</span>' + (s.open ? '<span class="badge">학생에게 보임</span>' : '<span class="badge warn">숨김</span>') + '</span></div>'
       + '<button class="btn primary" data-act="tres" data-id="' + esc(s.id) + '">결과 보기</button></div>'
-      + '<div class="row"><button class="btn small" data-act="live" data-id="' + esc(s.id) + '">실시간 퀴즈 열기</button><button class="btn small" data-act="preview" data-id="' + esc(s.id) + '">미리 풀어 보기</button>' + (s.concepts ? '<button class="btn small" data-act="tcstudy" data-id="' + esc(s.id) + '">핵심 정리 보기</button>' : '') + (s.practice ? '<button class="btn small" data-act="tpstudy" data-id="' + esc(s.id) + '">개념 문제 보기</button>' : '')
+      + '<div class="row"><button class="btn small" data-act="live" data-id="' + esc(s.id) + '">실시간 퀴즈 열기</button><button class="btn small" data-act="preview" data-id="' + esc(s.id) + '">미리 풀어 보기</button>' + (s.concepts ? '<button class="btn small" data-act="tcstudy" data-id="' + esc(s.id) + '">개념 카드 보기</button>' : '') + (s.practice ? '<button class="btn small" data-act="tpstudy" data-id="' + esc(s.id) + '">개념 문제 보기</button>' : '')
       + '<button class="btn small" data-act="open" data-id="' + esc(s.id) + '" data-open="' + (s.open ? '0' : '1') + '">' + (s.open ? '학생에게 숨기기' : '학생에게 보이기') + '</button>'
       + '<button class="btn small danger" data-act="tdel" data-id="' + esc(s.id) + '">' + (state.confirmDel === s.id ? '결과까지 지워져요. 한 번 더 누르기' : '지우기') + '</button></div></div>';
   });
   h += '</section>';
-  h += '<section class="panel"><form class="stack" id="import"><h2>새 세트 만들기</h2>'
+  h += '<section class="panel side"><form class="stack" id="import"><h2>새 세트 만들기</h2>'
     + '<ol class="steps"><li><b>만들기 도구 열기</b> — 시험지 PDF와 정답지 PDF를 넣으면 플래시카드가 만들어져요. (선생님의 Claude 계정으로 열리고, 따로 돈이 들지 않아요.)'
     + '<div class="row" style="padding-top:6px"><a class="btn primary" href="https://claude.ai/artifact/MPr3bsuhJT5F45nejkwvWm" target="_blank" rel="noopener">PDF로 세트 만들기 (새 창)</a></div></li>'
     + '<li><b>복사하기</b> — 만들기 도구에서 문제를 확인한 뒤 [학생용 사이트로 내보내기]를 누르면 복사돼요.</li>'
     + '<li><b>붙여 넣고 올리기</b> — 이 화면으로 돌아와 아래 칸에 붙여 넣고(Ctrl+V) [세트 올리기]를 누르세요.</li></ol>'
     + '<label class="f">붙여 넣는 곳<textarea id="i-text" spellcheck="false" required placeholder="만들기 도구에서 복사한 내용을 여기에 붙여 넣으세요"></textarea></label>'
-    + '<button class="btn primary" type="submit">세트 올리기</button></form></section>';
+    + '<button class="btn primary" type="submit">세트 올리기</button></form></section></div>';
   h += '<section class="panel"><form class="stack" id="cname"><h2>반 이름</h2><div class="row"><label class="f">반 이름<input id="c-name" maxlength="20" value="' + esc(T.className) + '" required></label></div>'
     + '<div class="row"><button class="btn" type="submit">바꾸기</button></div></form></section>';
   return h;
@@ -421,7 +479,7 @@ function viewTResults(){
     + '<div class="stat"><b>' + (a.n ? avg.toFixed(1) : '-') + ' <small class="muted">/ ' + a.total + '</small></b><span class="muted">평균 점수</span></div>'
     + '<div class="stat"><b>' + a.rows.filter(function(r){ return r.done; }).length + '명</b><span class="muted">틀린 문제 복습까지 끝냄</span></div></div>';
   if (!a.n) return h + '<section class="panel"><p class="muted">아직 푼 학생이 없어요. 학생들이 풀면 여기에 모입니다.</p></section>';
-  h += '<section class="panel"><div class="row spread"><h2>많이 틀린 문제</h2>' + (a.ranked.length ? '<button class="btn primary" data-act="review">많이 틀린 문제부터 복습하기</button>' : '') + '</div>';
+  h += '<div class="tgrid even"><section class="panel"><div class="row spread"><h2>많이 틀린 문제</h2>' + (a.ranked.length ? '<button class="btn primary" data-act="review">많이 틀린 문제부터 복습하기</button>' : '') + '</div>';
   if (!a.ranked.length) h += '<p class="muted" style="padding-top:10px">모든 학생이 전부 맞혔어요.</p>';
   a.ranked.forEach(function(s, k){
     h += '<div class="miss"><span class="n">문제 ' + (s.i + 1) + '</span><span class="t">' + esc(s.q.q.replace(/\s+/g, ' ')) + '</span><span class="c">' + s.wrong + '명 틀림</span>'
@@ -436,7 +494,7 @@ function viewTResults(){
       + '<td>' + (r.done ? '끝냄' : '아직') + '</td><td>' + r.tries + '번</td>'
       + '<td><button class="btn small danger" data-act="rdel" data-num="' + r.num + '" data-name="' + esc(r.name) + '">' + (state.confirmDel === key ? '한 번 더 누르면 지워요' : '지우기') + '</button></td></tr>';
   });
-  h += '</tbody></table></div><p class="muted">이름을 잘못 쓴 기록은 지우고 다시 풀게 하면 됩니다.</p></section>';
+  h += '</tbody></table></div><p class="muted">이름을 잘못 쓴 기록은 지우고 다시 풀게 하면 됩니다.</p></section></div>';
   return h;
 }
 /* ---------- 누적 기록 ---------- */
@@ -468,7 +526,7 @@ function viewTHistory(){
     + '<div class="stat"><b>' + st.length + '명</b><span class="muted">학생</span></div>'
     + '<div class="stat"><b>' + (ct ? pct(sc, ct) + '%' : '-') + '</b><span class="muted">전체 정답률</span></div></div>';
   if (!list.length) return h + '<section class="panel"><p class="muted">아직 쌓인 기록이 없어요. 이 기능이 생긴 뒤에 푼 것부터 쌓입니다.</p></section>';
-  h += '<section class="panel stack"><div class="row spread"><h2>학생별 기록</h2><button class="btn small" data-act="htsv">전체 기록 복사 (엑셀·시트용)</button></div>'
+  h += '<div class="tgrid"><section class="panel stack"><div class="row spread"><h2>학생별 기록</h2><button class="btn small" data-act="htsv">전체 기록 복사 (엑셀·시트용)</button></div>'
     + '<div class="scroll"><table><thead><tr><th>번호</th><th>이름</th><th>푼 횟수</th><th>평균 정답률</th><th>처음 → 최근</th><th>최근 푼 날</th><th></th></tr></thead><tbody>';
   st.forEach(function(o){
     var open = state.histOpen === o.key;
@@ -480,7 +538,7 @@ function viewTHistory(){
   var sets = {}, order = [];
   list.forEach(function(r){ var o = sets[r.setId]; if (!o){ o = sets[r.setId] = { title: r.title, n: 0, sc: 0, ct: 0, last: '' }; order.push(o); } o.n++; o.sc += r.score; o.ct += r.count; if (r.at > o.last){ o.last = r.at; o.title = r.title; } });
   h += '<section class="panel stack"><h2>세트별 기록</h2><div class="scroll"><table><thead><tr><th>문제 세트</th><th>푼 횟수</th><th>평균 정답률</th><th>최근 푼 날</th></tr></thead><tbody>'
-    + order.map(function(o){ return '<tr><td class="wrap">' + esc(o.title) + '</td><td>' + o.n + '번</td><td>' + pct(o.sc, o.ct) + '%</td><td>' + esc(when(o.last)) + '</td></tr>'; }).join('') + '</tbody></table></div></section>';
+    + order.map(function(o){ return '<tr><td class="wrap">' + esc(o.title) + '</td><td>' + o.n + '번</td><td>' + pct(o.sc, o.ct) + '%</td><td>' + esc(when(o.last)) + '</td></tr>'; }).join('') + '</tbody></table></div></section></div>';
   return h;
 }
 function buildHistTsv(){
@@ -669,7 +727,7 @@ setInterval(function(){
 function startPlay(set, opts){
   var order = set.questions.map(function(_, i){ return i; });
   state.play = { set: set, setId: opts.setId || '', preview: !!opts.preview, practice: !!opts.practice, aid: uid(), queue: order, pos: 0, round: 1, results: [], wrong: [], streak: 0, best: 0,
-    first: order.map(function(){ return 0; }), picks: order.map(function(){ return ''; }), firstScore: null, back: null, send: '' };
+    first: order.map(function(){ return 0; }), picks: order.map(function(){ return ''; }), firstScore: null, back: null, send: '', srcId: opts.srcId || opts.setId || '', pscroll: null };
   state.view = 'play'; render(); window.scrollTo(0, 0);
 }
 /* ---------- 문제 유형 도우미 (진위형은 보기가 O, X인 선다형 / 순서배열형은 choices가 섞인 항목, answers가 올바른 차례) ---------- */
@@ -764,21 +822,77 @@ function retryWrong(){
   state.view = 'play'; render(); window.scrollTo(0, 0);
 }
 function flip(fn){ fn(); }   // 뒤집거나 흐려지는 효과 없이 바로 바꾼다
+/* 시험지 쪽 그림: 세트와 따로 한 쪽씩 받아 와서 기억해 둔다 */
+var pageCache = {};
+function loadPage(srcId, pg){
+  var k = srcId + ':' + pg; if (pageCache[k]) return;
+  var c = pageCache[k] = { url: '', err: false };
+  api('loadPage', { setId: srcId, pg: pg, token: T ? T.token : '' }).then(function(r){
+    if (!r.img) throw new Error('none');
+    return fetch(r.img).then(function(x){ return x.blob(); }).then(function(b){ c.url = URL.createObjectURL(b); });
+  }).catch(function(){ c.err = true; }).then(function(){
+    if (state.view === 'play' && state.play && state.play.srcId === srcId && curQ().pg === pg) render();
+  });
+}
+// 이 문제를 시험지 그대로 보여 줄 수 있는가 (시험지 그림이 있는 세트의 시험 문제만)
+function paperCan(p, q){ return !!(p.srcId && p.set.np && q.pg != null && !p.practice); }
+function paperOn(p, q){ return paperCan(p, q) && !state.paperOff; }
+// 시험지와 물음·보기가 다른 카드(나누거나 바꾼 문제, 진위형, 순서배열형)는 시험지 아래에 글로도 보여 준다
+function asText(q){ return !!q.alt || q.type === 'order' || isOX(q); }
+function paperHtml(p, q){
+  var k = p.srcId + ':' + q.pg, c = pageCache[k];
+  if (!c){ loadPage(p.srcId, q.pg); c = pageCache[k]; }
+  var bar = '<div class="row spread"><span class="muted">시험지 ' + (q.pg + 1) + '쪽' + (q.no ? ' · ' + esc(q.no) + '번' : '') + '</span>'
+    + '<span class="row"><button class="btn small" data-act="pzoom" data-d="-1" aria-label="시험지 작게">－</button><button class="btn small" data-act="pzoom" data-d="1" aria-label="시험지 크게">＋</button>'
+    + '<button class="btn small" data-act="ptext">글로 보기</button></span></div>';
+  if (c.url) return bar + '<div class="paper" id="paper" tabindex="0"><img id="paper-img" src="' + c.url + '" alt="시험지 ' + (q.pg + 1) + '쪽"></div>';
+  if (c.err) return bar + '<div class="paper msg"><p class="muted">시험지 그림을 불러오지 못했어요.</p><button class="btn small" data-act="pretry">다시 불러오기</button></div>';
+  return bar + '<div class="paper msg"><p class="muted">시험지를 불러오는 중…</p></div>';
+}
+// 시험지 그림의 크기를 맞추고 이 문제가 있는 자리로 옮긴다 (학생이 직접 옮긴 자리는 같은 문제 안에서 그대로 둔다)
+function fitPaper(){
+  var p = state.play, q = curQ();
+  var nq = p.set.questions[p.queue[p.pos + 1]]; if (nq && paperOn(p, nq)) loadPage(p.srcId, nq.pg);
+  var box = document.getElementById('paper'), img = document.getElementById('paper-img'); if (!box || !img) return;
+  var key = p.round + ':' + p.pos;
+  var w = Math.round(Math.max(box.clientWidth, q.cols === 2 ? 760 : 620) * (state.pz || 1));
+  img.style.width = w + 'px';
+  var place = function(){
+    var hgt = img.naturalWidth ? w * img.naturalHeight / img.naturalWidth : 0, ps = p.pscroll;
+    if (ps && ps.k === key && ps.w === w){ box.scrollLeft = ps.l; box.scrollTop = ps.t; }
+    else if (q.at){ box.scrollLeft = Math.max(0, q.at[0] * w - 4); box.scrollTop = Math.max(0, q.at[1] * hgt - 4); }
+    p.pscroll = { k: key, w: w, l: box.scrollLeft, t: box.scrollTop };
+    box.onscroll = function(){ p.pscroll = { k: key, w: w, l: box.scrollLeft, t: box.scrollTop }; };
+  };
+  if (img.complete && img.naturalWidth) place(); else img.onload = place;
+}
+// 문제를 보여 주는 윗부분: 시험지 그대로, 또는 글
+function qTop(p, q, label){
+  var h = '<span class="card-label">' + esc(label) + '</span>';
+  if (paperOn(p, q)){
+    h += paperHtml(p, q);
+    if (asText(q)) h += '<p class="muted">시험지의 ' + (q.no ? esc(q.no) + '번 ' : '') + '문제를 답하기 좋게 바꾼 물음이에요. 시험지를 보고 아래 물음에 답하세요.</p><p class="qtext">' + esc(q.q) + '</p>';
+    else h += '<p class="pq">시험지 ' + (q.no ? esc(q.no) + '번 문제' : '문제') + '의 답을 ' + (q.type === 'choice' ? '고르세요.' : '쓰세요.') + '</p>';
+    return h;
+  }
+  if (paperCan(p, q)) h += '<div class="row"><button class="btn small" data-act="ptext">시험지로 보기</button></div>';
+  if (q.passage) h += '<div class="passage" tabindex="0">' + esc(q.passage) + '</div>';
+  return h + figHtml(q) + '<p class="qtext">' + esc(q.q) + '</p>';
+}
 function viewPlay(){
   var p = state.play, q = curQ(), b = p.back, multi = q.type === 'choice' && q.answers.length > 1;
+  var nums = paperOn(p, q) && !asText(q) && q.type === 'choice';   // 보기 글은 시험지에 있으니 번호만 누른다
   var h = '<div class="topbar"><button class="btn small ghost" data-act="quit">' + (state.confirmQuit ? (p.practice ? '그만하려면 한 번 더 누르기' : '지금 그만두면 기록이 안 남아요. 한 번 더 누르기') : '그만하기') + '</button>'
     + '<span class="row">' + (p.streak >= 2 ? '<span class="streak">' + p.streak + '문제 연속 정답</span>' : '') + '<span class="count">' + (p.pos + 1) + ' / ' + p.queue.length + '</span></span></div>';
   h += '<div class="dots" aria-hidden="true">' + p.queue.map(function(_, i){ return '<span class="dot' + (p.results[i] === true ? ' ok' : p.results[i] === false ? ' no' : '') + (i === p.pos ? ' now' : '') + '"></span>'; }).join('') + '</div>';
   h += '<div class="stage"><article class="card">';
   var label = (p.preview ? '미리 풀어 보기 · ' : '') + (p.practice ? '공부 모드 · 개념 ' : '') + (p.round > 1 ? '다시 풀기 ' + (p.round - 1) + '회차 · ' : '') + '문제 ' + (p.queue[p.pos] + 1);
+  h += qTop(p, q, label);
   if (!b){
-    h += '<span class="card-label">' + esc(label) + '</span>';
-    if (q.passage) h += '<div class="passage" tabindex="0">' + esc(q.passage) + '</div>'; h += figHtml(q);
-    h += '<p class="qtext">' + esc(q.q) + '</p>';
     if (q.type === 'choice'){
       if (multi) h += '<p class="muted">답이 여러 개예요. 모두 고른 뒤 확인을 누르세요.</p>';
-      h += '<ul class="' + chCls(q) + '">' + q.choices.map(function(c, i){
-        return '<li><button class="choice" data-act="' + (multi ? 'toggle' : 'pick') + '" data-i="' + i + '"' + (multi ? ' aria-pressed="false"' : '') + '><span class="num">' + NUMS[i] + '</span><span class="txt">' + esc(c) + '</span></button></li>';
+      h += '<ul class="' + chCls(q) + (nums ? ' nums' : '') + '">' + q.choices.map(function(c, i){
+        return '<li><button class="choice" data-act="' + (multi ? 'toggle' : 'pick') + '" data-i="' + i + '"' + (multi ? ' aria-pressed="false"' : '') + (nums ? ' aria-label="' + (i + 1) + '번"' : '') + '><span class="num">' + NUMS[i] + '</span>' + (nums ? '' : '<span class="txt">' + esc(c) + '</span>') + '</button></li>';
       }).join('') + '</ul>';
       if (multi) h += '<button class="btn primary" data-act="submit-multi">확인</button>';
     } else if (q.type === 'order'){
@@ -790,16 +904,14 @@ function viewPlay(){
     // 문제와 보기는 제자리에 그대로 두고, 고른 답에 표시한 뒤 바로 아래에 채점 결과와 해설을 붙인다
     var verdict = '<div class="reveal"><div class="verdict' + (b.ok ? ' ok' : ' no') + '"><svg viewBox="0 0 80 80" aria-hidden="true">' + (b.ok ? '<path d="M41 9C22 8 9 22 10 41c1 18 14 30 31 30 18 0 30-14 29-32C69 21 56 10 37 11"/>' : '<path d="M62 12 18 68"/>') + '</svg>'
       + '<div><h2>' + (b.ok ? (p.streak >= 3 ? '정답! ' + p.streak + '연속' : '정답!') : '아쉬워요') + '</h2></div></div>';
-    h += '<span class="card-label">' + esc(label) + '</span>';
-    if (q.passage) h += '<div class="passage" tabindex="0">' + esc(q.passage) + '</div>'; h += figHtml(q);
-    h += '<p class="qtext">' + esc(q.q) + '</p>';
     if (q.type !== 'choice') h += verdict;
     if (q.type === 'choice'){
-      h += '<ul class="' + chCls(q) + '">' + q.choices.map(function(c, i){
+      h += '<ul class="' + chCls(q) + (nums ? ' nums' : '') + '">' + q.choices.map(function(c, i){
         var right = q.answers.indexOf(i) >= 0, picked = b.given.indexOf(i) >= 0;
-        return '<li><div class="choice' + (right ? ' ok' : picked ? ' no' : '') + '"><span class="num">' + NUMS[i] + '</span><span class="txt">' + esc(c) + '</span>'
-          + (right ? '<span class="tag">정답</span>' : picked ? '<span class="tag">내가 고른 답</span>' : '') + '</div></li>';
+        return '<li><div class="choice' + (right ? ' ok' : picked ? ' no' : '') + '"><span class="num">' + NUMS[i] + '</span>' + (nums ? '' : '<span class="txt">' + esc(c) + '</span>'
+          + (right ? '<span class="tag">정답</span>' : picked ? '<span class="tag">내가 고른 답</span>' : '')) + '</div></li>';
       }).join('') + '</ul>' + verdict;
+      if (nums) h += '<p class="kv"><b>정답</b>' + q.answers.map(function(a){ return NUMS[a]; }).join(', ') + ' <b style="margin-left:14px">내가 고른 답</b>' + (b.given.map(function(a){ return NUMS[a]; }).join(', ') || '(안 고름)') + '</p>';
     } else if (q.type === 'order'){
       h += '<p class="kv"><b>올바른 순서</b></p>' + orderBack(q, q.answers) + (b.ok ? '' : '<p class="kv"><b>내가 고른 순서</b>' + esc(seqText(b.given)) + '</p>');
     } else {
@@ -812,7 +924,7 @@ function viewPlay(){
   }
   return h + '</article></div>';
 }
-/* ---------- 공부 모드: 핵심 정리 (시험 문제에서 뽑은 핵심을 한 화면에서 읽는다. 뒤집는 카드가 아니다) ---------- */
+/* ---------- 공부 모드: 개념 카드 (제목을 보고 떠올린 뒤 [설명 보기]를 누르면 아래에 설명이 나온다. 화면 효과 없음) ---------- */
 /* 공부 모드의 개념 문제: 시험 문제와 다른, 개념을 이해했는지 보는 연습 문제. 기록에 남지 않는다. */
 function startPractice(set, preview){
   var qs = set.practice || [];
@@ -821,8 +933,8 @@ function startPractice(set, preview){
 }
 function startConcept(set, opts){
   var cards = set.concepts || [];
-  if (!cards.length){ toast('이 세트에는 핵심 정리가 없어요.'); return; }
-  state.cs = { set: set, setId: opts && opts.setId, preview: !!(opts && opts.preview), known: {} };
+  if (!cards.length){ toast('이 세트에는 개념 카드가 없어요.'); return; }
+  state.cs = { set: set, setId: opts && opts.setId, preview: !!(opts && opts.preview), pos: 0, show: false };
   state.view = 'concept'; render(); window.scrollTo(0, 0);
 }
 // 설명 글: 보통 줄은 문단, "- "로 시작하는 줄은 기억할 점 목록
@@ -836,30 +948,33 @@ function noteBody(t){
   });
   return h + (inList ? '</ul>' : '');
 }
-function conceptCheck(i){
+function conceptMove(d){
   var c = state.cs, n = c.set.concepts.length;
-  if (c.known[i]) delete c.known[i]; else c.known[i] = 1;
-  render();
-  var b = $('[data-act="kcheck"][data-i="' + i + '"]'); if (b) b.focus({ preventScroll: true });
-  if (c.known[i] && Object.keys(c.known).length === n){ beep('win'); confetti(); toast('핵심 정리를 모두 이해했어요! 아래에서 문제로 확인해 보세요.'); }
+  if (c.pos + d < 0 || c.pos + d >= n) return;
+  c.pos += d; c.show = false; render(); window.scrollTo(0, 0);
+}
+function conceptShow(){
+  var c = state.cs; c.show = !c.show; render();
+  var b = $('[data-act="kshow"]'); if (b) b.focus({ preventScroll: true });
+  var r = $('.reveal'); if (r) r.scrollIntoView({ block: 'nearest' });
 }
 function viewConcept(){
-  var c = state.cs, cards = c.set.concepts, kn = Object.keys(c.known).length, pn = (c.set.practice || []).length;
+  var c = state.cs, cards = c.set.concepts, k = cards[c.pos], last = c.pos + 1 >= cards.length, pn = (c.set.practice || []).length;
   var h = '<div class="topbar"><button class="btn small ghost" data-act="home">목록으로</button>'
-    + '<span class="row"><span class="muted">' + esc(c.set.title) + '</span><span class="count">이해한 핵심 ' + kn + ' / ' + cards.length + '</span></span></div>';
-  h += '<section class="panel stack"><span class="card-label">공부 모드 · 핵심 정리</span>'
-    + '<p class="muted">시험 문제에서 뽑아낸 핵심이에요. 차례대로 읽어 보고, 이해한 것은 [이해했어요]를 눌러 표시해 두세요.</p></section>';
-  h += '<div class="knotes">';
-  cards.forEach(function(k, i){
-    var on = !!c.known[i];
-    h += '<article class="knote' + (on ? ' known' : '') + '"><div class="knote-head"><span class="knote-n">' + (i + 1) + '</span><h3>' + esc(k.front) + '</h3></div>'
-      + '<div class="knote-body">' + noteBody(k.back) + '</div>'
-      + '<div class="row"><button class="btn small' + (on ? ' on' : '') + '" data-act="kcheck" data-i="' + i + '" aria-pressed="' + on + '">' + (on ? '✓ 이해했어요' : '이해했어요') + '</button></div></article>';
-  });
-  h += '</div>';
-  h += '<section class="panel stack" style="text-align:center;align-items:center"><h2>' + (kn === cards.length ? '핵심 정리를 모두 이해했어요!' : '다 읽었나요?') + '</h2>'
-    + '<p class="muted">' + (pn ? '개념 문제로 이해했는지 확인해 보세요. 시험 문제와는 다른 문제예요.' : '이제 시험 모드로 문제를 풀어 보세요.') + '</p>'
-    + '<div class="row" style="justify-content:center">' + (pn ? '<button class="btn primary" data-act="kq">개념 문제 풀기</button><button class="btn" data-act="ktest">시험 모드로 문제 풀기</button>' : '<button class="btn primary" data-act="ktest">시험 모드로 문제 풀기</button>') + '</div></section>';
+    + '<span class="row"><span class="muted">' + esc(c.set.title) + '</span><span class="count">' + (c.pos + 1) + ' / ' + cards.length + '</span></span></div>';
+  h += '<div class="stage"><article class="card"><span class="card-label">공부 모드 · 개념 카드 ' + (c.pos + 1) + '</span>'
+    + '<p class="cfront">' + esc(k.front) + '</p>';
+  if (!c.show){
+    h += '<p class="muted" style="text-align:center">무엇인지 머릿속으로 떠올려 본 다음 확인해 보세요.</p>'
+      + '<button class="btn primary" data-act="kshow">설명 보기</button>';
+  } else {
+    h += '<div class="reveal"><div class="knote-body">' + noteBody(k.back) + '</div></div>'
+      + '<button class="btn" data-act="kshow">설명 가리기</button>';
+  }
+  h += '</article></div>';
+  h += '<div class="row" style="justify-content:center"><button class="btn" data-act="kprev"' + (c.pos ? '' : ' disabled') + '>이전</button>'
+    + (last ? (pn ? '<button class="btn' + (c.show ? ' primary' : '') + '" data-act="kq">개념 문제 풀기</button>' : '') + '<button class="btn' + (c.show && !pn ? ' primary' : '') + '" data-act="home">공부 끝! 목록으로</button>'
+            : '<button class="btn' + (c.show ? ' primary' : '') + '" data-act="knext">다음 카드</button>') + '</div>';
   return h;
 }
 function startStudy(set, opts){
@@ -929,10 +1044,13 @@ function viewResult(){
 /* ---------- 그리기·이벤트 ---------- */
 function render(){
   var v = state.view;
-  app.className = v === 'tresults' || v === 'review' || v === 'thistory' ? 'wide' : v === 'host' ? 'full' : '';
+  var teacherHome = (!v || v === 'home') && state.tab === 'teacher' && T && T.sets;
+  var kind = v === 'tresults' || v === 'review' || v === 'thistory' || teacherHome ? 'desk' : v === 'host' ? 'full' : 'stu';
+  app.className = kind; document.documentElement.className = kind;
   app.innerHTML = v === 'play' ? viewPlay() : v === 'study' ? viewStudy() : v === 'concept' ? viewConcept() : v === 'result' ? viewResult() : v === 'tresults' ? viewTResults() : v === 'thistory' ? viewTHistory() : v === 'review' ? viewReview() : v === 'host' ? viewHost() : v === 'live' ? viewLive() : viewHome();
   if (v === 'live'){ var li = document.getElementById('live-answer'); if (li) li.focus({ preventScroll: true }); }
-  if (v === 'play' && !state.play.back){ var inp = document.getElementById('short-answer'); if (inp) inp.focus({ preventScroll: true }); }
+  if (v === 'play' && !state.play.back){ var inp = document.getElementById('short-answer'); if (inp && !document.getElementById('paper')) inp.focus({ preventScroll: true }); }
+  if (v === 'play') fitPaper();
 }
 function applyOverview(o){ T.sets = o.sets; T.className = o.className; T.live = o.live || null; if (state.status) state.status.className = o.className; }
 async function refreshStudent(){ if (!ONLINE || !me) return; state.cls = await api('listSets', { num: me.num, name: me.name }); }
@@ -952,7 +1070,12 @@ app.addEventListener('click', function(ev){
   else if (act === 'smode'){ state.smode = t.dataset.mode === 'test' ? 'test' : 'study'; state.myHist = null; render(); }
   else if (act === 'cstudy'){ run(async function(){ var r = await api('loadSet', { setId: id }); startConcept(r.set, { setId: id }); }); }
   else if (act === 'tcstudy'){ run(async function(){ var r = await api('getSet', { token: T.token, setId: id }); startConcept(r.set, { preview: true }); }); }
-  else if (act === 'kcheck'){ conceptCheck(+t.dataset.i); }
+  else if (act === 'kshow'){ conceptShow(); }
+  else if (act === 'kprev'){ conceptMove(-1); }
+  else if (act === 'knext'){ conceptMove(1); }
+  else if (act === 'pzoom'){ state.pz = Math.min(3, Math.max(0.6, (state.pz || 1) * (+t.dataset.d > 0 ? 1.25 : 0.8))); render(); }
+  else if (act === 'ptext'){ state.paperOff = !state.paperOff; render(); }
+  else if (act === 'pretry'){ var pp = state.play; delete pageCache[pp.srcId + ':' + curQ().pg]; render(); }
   else if (act === 'krestart'){ var kc = state.cs; startConcept(kc.set, { setId: kc.setId, preview: kc.preview }); }
   else if (act === 'kq'){ var kd = state.cs; if ((kd.set.practice || []).length) startPractice(kd.set, kd.preview); else startStudy(kd.set, { setId: kd.setId, preview: kd.preview }); }
   else if (act === 'pstudy'){ run(async function(){ var r = await api('loadSet', { setId: id }); startPractice(r.set, false); }); }
@@ -1017,7 +1140,7 @@ app.addEventListener('click', function(ev){
   else if (act === 'leave'){ state.myHist = null; me = null; lsSet('qc.me', null); state.cls = null; render(); }
   else if (act === 'start'){ run(async function(){ var r = await api('loadSet', { setId: id }); startPlay(r.set, { setId: id }); }); }
   else if (act === 'logout'){ T = null; ssSet('qc.token', ''); render(); }
-  else if (act === 'preview'){ run(async function(){ var r = await api('getSet', { token: T.token, setId: id }); startPlay(r.set, { preview: true }); }); }
+  else if (act === 'preview'){ run(async function(){ var r = await api('getSet', { token: T.token, setId: id }); startPlay(r.set, { preview: true, srcId: id }); }); }
   else if (act === 'open'){ run(async function(){ applyOverview(await api('setOpen', { token: T.token, setId: id, open: t.dataset.open === '1' })); render(); }); }
   else if (act === 'tdel'){
     if (state.confirmDel !== id){ state.confirmDel = id; render(); return; }
@@ -1093,14 +1216,27 @@ app.addEventListener('submit', function(ev){
   }
   else if (f === 'import'){
     var set;
-    try { set = JSON.parse(val('i-text')); } catch (e) { set = null; }
+    try { set = JSON.parse(state.importText || val('i-text')); } catch (e) { set = null; }
     if (!set || !Array.isArray(set.questions)){ toast('만들기 도구에서 복사한 내용이 아니에요. [학생용 사이트로 내보내기]를 다시 눌러 복사해 주세요.'); return; }
-    run(async function(){ applyOverview(await api('saveSet', { token: T.token, set: { title: set.title, questions: set.questions } })); render(); toast('세트를 올렸어요. 학생들에게 바로 보입니다.'); });
+    run(async function(){ var np = Array.isArray(set.pages) ? set.pages.length : 0;
+      if (np) toast('시험지 그림 ' + np + '쪽을 함께 올리는 중이에요. 1분쯤 걸릴 수 있어요.');
+      applyOverview(await api('saveSet', { token: T.token, set: { title: set.title, questions: set.questions, concepts: set.concepts || [], practice: set.practice || [], pages: set.pages || [] } }));
+      state.importText = null; render(); toast('세트를 올렸어요. 학생들에게 바로 보입니다.'); });
   }
   else if (f === 'cname'){
     run(async function(){ applyOverview(await api('setClassName', { token: T.token, className: val('c-name') })); render(); toast('바꿨어요.'); });
   }
 });
+// 시험지 그림이 든 세트는 몇 MB라서, 붙여 넣을 때 칸에 다 넣지 않고 따로 들고 있다가 올린다
+document.addEventListener('paste', function(ev){
+  var ta = ev.target; if (!ta || ta.id !== 'i-text') return;
+  var text = (ev.clipboardData || window.clipboardData).getData('text');
+  if (!text || text.length < 200000) { state.importText = null; return; }
+  ev.preventDefault();
+  state.importText = text;
+  ta.value = '세트 내용을 붙여 넣었어요 (약 ' + (text.length / 1048576).toFixed(1) + 'MB, 시험지 그림 포함). 아래 [세트 올리기]를 누르세요.';
+});
+document.addEventListener('input', function(ev){ if (ev.target && ev.target.id === 'i-text' && state.importText && ev.target.value.indexOf('세트 내용을 붙여 넣었어요') !== 0) state.importText = null; });
 document.addEventListener('keydown', function(ev){
   if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
   var tag = (ev.target.tagName || '').toLowerCase();
