@@ -451,9 +451,11 @@ function viewTeacher(){
     + '<ol class="steps"><li><b>만들기 도구 열기</b> — 시험지 PDF와 정답지 PDF를 넣으면 플래시카드가 만들어져요. (선생님의 Claude 계정으로 열리고, 따로 돈이 들지 않아요.)'
     + '<div class="row" style="padding-top:6px"><a class="btn primary" href="https://claude.ai/artifact/MPr3bsuhJT5F45nejkwvWm" target="_blank" rel="noopener">PDF로 세트 만들기 (새 창)</a></div></li>'
     + '<li><b>복사하기</b> — 만들기 도구에서 문제를 확인한 뒤 [학생용 사이트로 내보내기]를 누르면 복사돼요.</li>'
-    + '<li><b>붙여 넣고 올리기</b> — 이 화면으로 돌아와 아래 칸에 붙여 넣고(Ctrl+V) [세트 올리기]를 누르세요.</li></ol>'
+    + '<li><b>올리기</b> — 이 화면으로 돌아와 아래 [복사한 세트 바로 올리기]를 누르세요. 여기서 올려야 학생에게 보여요. (내보내기만으로는 올라가지 않아요.)</li></ol>'
+    + '<button class="btn primary" type="button" data-act="clipup">복사한 세트 바로 올리기</button>'
+    + '<p class="muted">버튼이 안 되면(브라우저가 붙여넣기 허용을 물으면 허용) 아래 칸에 직접 붙여 넣고(Ctrl+V) [세트 올리기]를 누르세요.</p>'
     + '<label class="f">붙여 넣는 곳<textarea id="i-text" spellcheck="false" required placeholder="만들기 도구에서 복사한 내용을 여기에 붙여 넣으세요"></textarea></label>'
-    + '<button class="btn primary" type="submit">세트 올리기</button></form></section></div>';
+    + '<button class="btn" type="submit">세트 올리기</button></form></section></div>';
   h += '<section class="panel stack"><div class="row spread"><h2>학생 비밀번호</h2><button class="btn small" data-act="stus">' + (state.stus ? '닫기' : '학생 목록 보기') + '</button></div>'
     + '<p class="muted">학생은 처음 들어올 때 숫자 4자리 비밀번호를 스스로 정해요. 잊어버린 학생은 여기서 처음 비밀번호 <b>1234</b>로 되돌려 주세요. 학생이 1234로 들어오면 바로 새 비밀번호를 정하게 됩니다. 푼 기록은 그대로 남아요.</p>';
   if (state.stus){
@@ -1224,6 +1226,10 @@ app.addEventListener('click', function(ev){
   else if (act === 'osubmit'){ var os = orderSeq(); if (os) grade(os); }
   else if (act === 'next'){ next(); }
   else if (act === 'retry'){ retryWrong(); }
+  else if (act === 'clipup'){
+    if (!navigator.clipboard || !navigator.clipboard.readText){ toast('이 브라우저에서는 바로 올릴 수 없어요. 아래 칸에 붙여 넣어 주세요(Ctrl+V).'); return; }
+    navigator.clipboard.readText().then(uploadText, function(){ toast('복사한 내용을 읽지 못했어요. 아래 칸에 붙여 넣고(Ctrl+V) [세트 올리기]를 눌러 주세요.'); });
+  }
   else if (act === 'stus'){
     if (state.stus){ state.stus = null; render(); }
     else run(async function(){ var r = await api('students', { token: T.token }); state.stus = r.students; render(); });
@@ -1283,19 +1289,25 @@ app.addEventListener('submit', function(ev){
     run(async function(){ var r = await api('login', { password: val('l-pw') }); T = { token: r.token }; ssSet('qc.token', r.token); applyOverview(r); render(); });
   }
   else if (f === 'import'){
-    var set;
-    try { set = JSON.parse(state.importText || val('i-text')); } catch (e) { set = null; }
-    if (!set || !Array.isArray(set.questions)){ toast('만들기 도구에서 복사한 내용이 아니에요. [학생용 사이트로 내보내기]를 다시 눌러 복사해 주세요.'); return; }
-    run(async function(){ var np = Array.isArray(set.pages) ? set.pages.length : 0;
-      if (np) toast('시험지 그림 ' + np + '쪽을 함께 올리는 중이에요. 1분쯤 걸릴 수 있어요.');
-      applyOverview(await api('saveSet', { token: T.token, set: { title: set.title, questions: set.questions, concepts: set.concepts || [], practice: set.practice || [], pages: set.pages || [] } }));
-      state.importText = null; render(); toast('세트를 올렸어요. 학생들에게 바로 보입니다.'); });
+    uploadText(state.importText || val('i-text'));
   }
   else if (f === 'cname'){
     run(async function(){ applyOverview(await api('setClassName', { token: T.token, className: val('c-name') })); render(); toast('바꿨어요.'); });
   }
 });
 // 시험지 그림이 든 세트는 몇 MB라서, 붙여 넣을 때 칸에 다 넣지 않고 따로 들고 있다가 올린다
+// 만들기 도구에서 복사한 세트 내용을 서버에 올린다 (붙여 넣은 글이든, 클립보드에서 바로 읽은 글이든)
+function uploadText(raw){
+  var set;
+  try { set = JSON.parse(raw); } catch (e) { set = null; }
+  if (!set || !Array.isArray(set.questions)){ toast('만들기 도구에서 복사한 내용이 아니에요. 만들기 도구에서 [학생용 사이트로 내보내기]를 다시 눌러 복사해 주세요.'); return; }
+  run(async function(){
+    var np = Array.isArray(set.pages) ? set.pages.length : 0;
+    toast(np ? '시험지 그림 ' + np + '쪽을 함께 올리는 중이에요. 1분쯤 걸릴 수 있어요.' : '세트를 올리는 중이에요…');
+    applyOverview(await api('saveSet', { token: T.token, set: { title: set.title, questions: set.questions, concepts: set.concepts || [], practice: set.practice || [], pages: set.pages || [] } }));
+    state.importText = null; render(); window.scrollTo(0, 0); toast('"' + (set.title || '세트') + '"를 올렸어요. 학생들에게 바로 보입니다.');
+  });
+}
 document.addEventListener('paste', function(ev){
   var ta = ev.target; if (!ta || ta.id !== 'i-text') return;
   var text = (ev.clipboardData || window.clipboardData).getData('text');
