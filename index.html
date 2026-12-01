@@ -783,12 +783,21 @@ function grade(given){
     var n = norm(given);
     ok = !!n && [q.answer].concat(q.accept || []).some(function(x){ return norm(x) === n; });
   }
+  if (p.again){   // 틀린 문제를 그 자리에서 다시 푸는 중: 점수와 기록은 처음 낸 답 그대로 둔다
+    beep(ok ? 'ok' : 'no');
+    if (!ok && q.type === 'choice' && given.length === 1 && p.tried.indexOf(given[0]) < 0) p.tried.push(given[0]);
+    p.back = { ok: ok, given: given, hide: !ok, again: true }; render();
+    var fb = $('[data-act="again"]') || $('[data-act="next"]'); if (fb) fb.focus({ preventScroll: true });
+    var fr = $('.reveal'); if (fr) fr.scrollIntoView({ block: 'nearest' });
+    return;
+  }
   var qi = p.queue[p.pos];
   p.results[p.pos] = ok;
   if (p.round === 1){ p.first[qi] = ok ? 1 : 0; p.picks[qi] = given; }
   if (ok){ p.streak++; p.best = Math.max(p.best, p.streak); } else { p.streak = 0; p.wrong.push(qi); }
   beep(ok ? 'ok' : 'no');
-  flip(function(){ p.back = { ok: ok, given: given }; render(); var b = $('[data-act="next"]'); if (b) b.focus({ preventScroll: true }); var rv = $('.reveal'); if (rv) rv.scrollIntoView({ block: 'nearest' }); });
+  p.tried = !ok && q.type === 'choice' && given.length === 1 ? [given[0]] : [];
+  flip(function(){ p.back = { ok: ok, given: given, hide: !ok }; render(); var b = $('[data-act="again"]') || $('[data-act="next"]'); if (b) b.focus({ preventScroll: true }); var rv = $('.reveal'); if (rv) rv.scrollIntoView({ block: 'nearest' }); });
 }
 function overrideCorrect(){
   var p = state.play; if (!p.back || p.back.ok) return;
@@ -799,7 +808,7 @@ function overrideCorrect(){
 function next(){
   var p = state.play; if (!p.back) return;
   flip(function(){
-    p.back = null; p.pos++;
+    p.back = null; p.again = false; p.tried = []; p.pos++;
     if (p.pos >= p.queue.length){
       if (p.firstScore == null) p.firstScore = p.results.filter(Boolean).length;
       state.view = 'result'; render(); sendResult();
@@ -888,11 +897,13 @@ function viewPlay(){
   h += '<div class="stage"><article class="card">';
   var label = (p.preview ? '미리 풀어 보기 · ' : '') + (p.practice ? '공부 모드 · 개념 ' : '') + (p.round > 1 ? '다시 풀기 ' + (p.round - 1) + '회차 · ' : '') + '문제 ' + (p.queue[p.pos] + 1);
   h += qTop(p, q, label);
+  var tried = p.again && !multi ? (p.tried || []) : [];   // 다시 풀 때 앞에서 틀린 보기는 빨갛게 막아 둔다
   if (!b){
+    if (p.again) h += '<p class="muted">다시 풀어 보세요. 점수는 처음 낸 답으로 매겨져요.</p>';
     if (q.type === 'choice'){
       if (multi) h += '<p class="muted">답이 여러 개예요. 모두 고른 뒤 확인을 누르세요.</p>';
       h += '<ul class="' + chCls(q) + (nums ? ' nums' : '') + '">' + q.choices.map(function(c, i){
-        return '<li><button class="choice" data-act="' + (multi ? 'toggle' : 'pick') + '" data-i="' + i + '"' + (multi ? ' aria-pressed="false"' : '') + (nums ? ' aria-label="' + (i + 1) + '번"' : '') + '><span class="num">' + NUMS[i] + '</span>' + (nums ? '' : '<span class="txt">' + esc(c) + '</span>') + '</button></li>';
+        return '<li><button class="choice' + (tried.indexOf(i) >= 0 ? ' no' : '') + '" data-act="' + (multi ? 'toggle' : 'pick') + '" data-i="' + i + '"' + (tried.indexOf(i) >= 0 ? ' disabled' : '') + (multi ? ' aria-pressed="false"' : '') + (nums ? ' aria-label="' + (i + 1) + '번"' : '') + '><span class="num">' + NUMS[i] + '</span>' + (nums ? '' : '<span class="txt">' + esc(c) + '</span>') + '</button></li>';
       }).join('') + '</ul>';
       if (multi) h += '<button class="btn primary" data-act="submit-multi">확인</button>';
     } else if (q.type === 'order'){
@@ -900,10 +911,25 @@ function viewPlay(){
     } else {
       h += '<form class="answer-form" id="short-form"><input type="text" id="short-answer" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="답을 쓰세요" aria-label="답"><button class="btn primary" type="submit">확인</button></form>';
     }
+  } else if (b.hide){
+    // 틀렸을 때: 정답은 아직 보여 주지 않고, 내가 고른 답만 표시한 뒤 다시 풀게 한다
+    if (q.type === 'choice'){
+      h += '<ul class="' + chCls(q) + (nums ? ' nums' : '') + '">' + q.choices.map(function(c, i){
+        var bad = b.given.indexOf(i) >= 0 || (p.tried || []).indexOf(i) >= 0;
+        return '<li><div class="choice' + (bad ? ' no' : '') + '"><span class="num">' + NUMS[i] + '</span>' + (nums ? '' : '<span class="txt">' + esc(c) + '</span>' + (b.given.indexOf(i) >= 0 ? '<span class="tag">내가 고른 답</span>' : '')) + '</div></li>';
+      }).join('') + '</ul>';
+    } else if (q.type === 'order'){
+      h += '<p class="kv"><b>내가 고른 순서</b>' + esc(seqText(b.given)) + '</p>';
+    } else {
+      h += '<p class="kv"><b>내 답</b>' + esc(b.given || '(안 씀)') + '</p>';
+    }
+    h += '<div class="reveal"><div class="verdict no"><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M62 12 18 68"/></svg><div><h2>아쉬워요</h2></div></div>'
+      + '<p class="muted">정답을 보기 전에 한 번 더 풀어 보세요.</p></div>'
+      + '<button class="btn primary" data-act="again">다시 풀기</button><button class="btn" data-act="showans">정답·해설 보기</button>';
   } else {
     // 문제와 보기는 제자리에 그대로 두고, 고른 답에 표시한 뒤 바로 아래에 채점 결과와 해설을 붙인다
     var verdict = '<div class="reveal"><div class="verdict' + (b.ok ? ' ok' : ' no') + '"><svg viewBox="0 0 80 80" aria-hidden="true">' + (b.ok ? '<path d="M41 9C22 8 9 22 10 41c1 18 14 30 31 30 18 0 30-14 29-32C69 21 56 10 37 11"/>' : '<path d="M62 12 18 68"/>') + '</svg>'
-      + '<div><h2>' + (b.ok ? (p.streak >= 3 ? '정답! ' + p.streak + '연속' : '정답!') : '아쉬워요') + '</h2></div></div>';
+      + '<div><h2>' + (b.ok ? (b.again ? '다시 풀어서 맞혔어요!' : p.streak >= 3 ? '정답! ' + p.streak + '연속' : '정답!') : '아쉬워요') + '</h2></div></div>';
     if (q.type !== 'choice') h += verdict;
     if (q.type === 'choice'){
       h += '<ul class="' + chCls(q) + (nums ? ' nums' : '') + '">' + q.choices.map(function(c, i){
@@ -916,7 +942,7 @@ function viewPlay(){
       h += '<p class="kv"><b>올바른 순서</b></p>' + orderBack(q, q.answers) + (b.ok ? '' : '<p class="kv"><b>내가 고른 순서</b>' + esc(seqText(b.given)) + '</p>');
     } else {
       h += '<p class="kv"><b>정답</b>' + esc(q.answer) + '</p><p class="kv"><b>내 답</b>' + esc(b.given || '(안 씀)') + (b.self ? ' <span class="badge">정답으로 인정</span>' : '') + '</p>';
-      if (!b.ok) h += '<div class="row"><button class="btn small" data-act="override">표현만 다르고 내 답도 맞아요</button></div>';
+      if (!b.ok && !b.again) h += '<div class="row"><button class="btn small" data-act="override">표현만 다르고 내 답도 맞아요</button></div>';
     }
     if (q.translation) h += '<div class="note"><h3>해석</h3>' + esc(q.translation) + '</div>';
     if (q.explain) h += '<div class="note"><h3>해설</h3>' + esc(q.explain) + '</div>';
@@ -1183,6 +1209,8 @@ app.addEventListener('click', function(ev){
   else if (act === 'osubmit'){ var os = orderSeq(); if (os) grade(os); }
   else if (act === 'next'){ next(); }
   else if (act === 'retry'){ retryWrong(); }
+  else if (act === 'again'){ var pa = state.play; if (pa.back && pa.back.hide){ pa.back = null; pa.again = true; render(); } }
+  else if (act === 'showans'){ var ps = state.play; if (ps.back){ ps.back.hide = false; render(); var nb = $('[data-act="next"]'); if (nb) nb.focus({ preventScroll: true }); var sr = $('.reveal'); if (sr) sr.scrollIntoView({ block: 'nearest' }); } }
   else if (act === 'resend'){ sendResult(); }
 });
 app.addEventListener('submit', function(ev){
@@ -1255,7 +1283,7 @@ document.addEventListener('keydown', function(ev){
   }
   if (state.view !== 'play') return;
   var p = state.play;
-  if (p.back){ if (ev.key === 'Enter' && tag !== 'button'){ ev.preventDefault(); next(); } return; }
+  if (p.back){ if (ev.key === 'Enter' && tag !== 'button'){ ev.preventDefault(); if (p.back.hide){ p.back = null; p.again = true; render(); } else next(); } return; }
   if (tag === 'input') return;
   var q = curQ(), n = parseInt(ev.key, 10);
   if (q.type !== 'short' && n >= 1 && n <= q.choices.length){ var b = app.querySelector('.choice[data-i="' + (n - 1) + '"]'); if (b) b.click(); }
