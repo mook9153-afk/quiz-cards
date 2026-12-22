@@ -411,7 +411,7 @@ function viewStudent(){
     var m = s.mine;
     h += '<div class="set"><div class="row spread"><div class="stack" style="gap:2px;min-width:0;flex:1 1 200px"><span class="set-title">' + esc(s.title) + '</span>'
       + '<span class="row"><span class="muted">' + s.count + '문제</span>'
-      + (m ? '<span class="badge">처음 점수 ' + m.score + ' / ' + s.count + '</span>' + (m.done ? '<span class="badge">틀린 문제 복습 끝</span>' : '<span class="badge warn">틀린 문제가 남았어요</span>') : '') + '</span></div>'
+      + (m ? '<span class="badge">처음 점수 ' + pct(m.score, s.count) + '점 (' + m.score + ' / ' + s.count + ')</span>' + (m.done ? '<span class="badge">틀린 문제 복습 끝</span>' : '<span class="badge warn">틀린 문제가 남았어요</span>') : '') + '</span></div>'
       + '<button class="btn primary" data-act="start" data-id="' + esc(s.id) + '">' + (m ? '다시 풀기' : '문제 풀기') + '</button></div></div>';
   });
   h += '</section>';
@@ -501,9 +501,9 @@ function viewTResults(){
   var tr = state.tr, a = aggregate();
   var avg = a.n ? (a.rows.reduce(function(s, r){ return s + r.score; }, 0) / a.n) : 0;
   var h = '<div class="topbar"><button class="btn small ghost" data-act="home">목록으로</button><button class="btn small" data-act="tres" data-id="' + esc(tr.id) + '">새로 고침</button></div>'
-    + '<header><h1>' + esc(tr.title) + '</h1><p class="muted">처음 풀었을 때의 기록으로 집계해요. 다시 풀어서 맞힌 것은 점수에 넣지 않습니다.</p></header>';
+    + '<header><h1>' + esc(tr.title) + '</h1><p class="muted">점수는 100점 만점이고, 처음 풀었을 때의 기록으로 매겨요. 다시 풀어서 맞힌 것은 점수에 넣지 않습니다.</p></header>';
   h += '<div class="stats"><div class="stat"><b>' + a.n + '명</b><span class="muted">푼 학생</span></div>'
-    + '<div class="stat"><b>' + (a.n ? avg.toFixed(1) : '-') + ' <small class="muted">/ ' + a.total + '</small></b><span class="muted">평균 점수</span></div>'
+    + '<div class="stat"><b>' + (a.n ? (avg / a.total * 100).toFixed(1) + '점' : '-') + ' <small class="muted">/ 100</small></b><span class="muted">평균 점수' + (a.n ? ' (평균 ' + avg.toFixed(1) + ' / ' + a.total + '문제)' : '') + '</span></div>'
     + '<div class="stat"><b>' + a.rows.filter(function(r){ return r.done; }).length + '명</b><span class="muted">틀린 문제 복습까지 끝냄</span></div></div>';
   if (!a.n) return h + '<section class="panel"><p class="muted">아직 푼 학생이 없어요. 학생들이 풀면 여기에 모입니다.</p></section>';
   h += '<div class="tgrid even"><section class="panel"><div class="row spread"><h2>많이 틀린 문제</h2>' + (a.ranked.length ? '<button class="btn primary" data-act="review">많이 틀린 문제부터 복습하기</button>' : '') + '</div>';
@@ -514,10 +514,10 @@ function viewTResults(){
   });
   h += '</section>';
   h += '<section class="panel stack"><div class="row spread"><h2>학생별 결과</h2><button class="btn small" data-act="tsv">표 복사 (엑셀·시트용)</button></div>'
-    + '<div class="scroll"><table><thead><tr><th>번호</th><th>이름</th><th>처음 점수</th><th>틀린 문제</th><th>복습</th><th>푼 횟수</th><th></th></tr></thead><tbody>';
+    + '<div class="scroll"><table><thead><tr><th>번호</th><th>이름</th><th>점수 (100점)</th><th>맞힌 문제</th><th>틀린 문제</th><th>복습</th><th>푼 횟수</th><th></th></tr></thead><tbody>';
   a.rows.forEach(function(r){
     var key = r.num + '|' + r.name;
-    h += '<tr><td>' + r.num + '</td><td>' + esc(r.name) + '</td><td>' + r.score + ' / ' + a.total + '</td><td class="wrap">' + (wrongNums(r).join(', ') || '없음') + '</td>'
+    h += '<tr><td>' + r.num + '</td><td>' + esc(r.name) + '</td><td><b>' + pct(r.score, a.total) + '점</b></td><td>' + r.score + ' / ' + a.total + '</td><td class="wrap">' + (wrongNums(r).join(', ') || '없음') + '</td>'
       + '<td>' + (r.done ? '끝냄' : '아직') + '</td><td>' + r.tries + '번</td>'
       + '<td><button class="btn small danger" data-act="rdel" data-num="' + r.num + '" data-name="' + esc(r.name) + '">' + (state.confirmDel === key ? '한 번 더 누르면 지워요' : '지우기') + '</button></td></tr>';
   });
@@ -528,7 +528,7 @@ function viewTResults(){
 function when(at){ var d = new Date(at); if (isNaN(d)) return ''; return d.getFullYear() + '.' + (d.getMonth() + 1) + '.' + d.getDate() + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
 function pct(score, count){ return count ? Math.round(score / count * 100) : 0; }
 function modeName(m){ return m === 'live' ? '실시간 퀴즈' : '혼자 풀기'; }
-function histRow(r){ return '<tr><td>' + esc(when(r.at)) + '</td><td class="wrap">' + esc(r.title) + '</td><td>' + modeName(r.mode) + '</td><td>' + r.score + ' / ' + r.count + ' (' + pct(r.score, r.count) + '%)</td></tr>'; }
+function histRow(r){ return '<tr><td>' + esc(when(r.at)) + '</td><td class="wrap">' + esc(r.title) + '</td><td>' + modeName(r.mode) + '</td><td>' + pct(r.score, r.count) + '점 (' + r.score + ' / ' + r.count + ')</td></tr>'; }
 function histStudents(list){
   var map = {}, out = [];
   list.forEach(function(r){
@@ -551,38 +551,38 @@ function viewTHistory(){
     + '<header><h1>누적 기록</h1><p class="muted">학생이 풀 때마다(혼자 풀기·실시간 퀴즈) 그때의 점수가 한 줄씩 쌓여요. 세트를 지워도 이 기록은 남습니다.</p></header>';
   h += '<div class="stats"><div class="stat"><b>' + list.length + '번</b><span class="muted">쌓인 기록</span></div>'
     + '<div class="stat"><b>' + st.length + '명</b><span class="muted">학생</span></div>'
-    + '<div class="stat"><b>' + (ct ? pct(sc, ct) + '%' : '-') + '</b><span class="muted">전체 정답률</span></div></div>';
+    + '<div class="stat"><b>' + (ct ? pct(sc, ct) + '점' : '-') + '</b><span class="muted">전체 평균 점수 (100점 만점)</span></div></div>';
   if (!list.length) return h + '<section class="panel"><p class="muted">아직 쌓인 기록이 없어요. 이 기능이 생긴 뒤에 푼 것부터 쌓입니다.</p></section>';
   h += '<div class="tgrid"><section class="panel stack"><div class="row spread"><h2>학생별 기록</h2><button class="btn small" data-act="htsv">전체 기록 복사 (엑셀·시트용)</button></div>'
-    + '<div class="scroll"><table><thead><tr><th>번호</th><th>이름</th><th>푼 횟수</th><th>평균 정답률</th><th>처음 → 최근</th><th>최근 푼 날</th><th></th></tr></thead><tbody>';
+    + '<div class="scroll"><table><thead><tr><th>번호</th><th>이름</th><th>푼 횟수</th><th>평균 점수</th><th>처음 → 최근</th><th>최근 푼 날</th><th></th></tr></thead><tbody>';
   st.forEach(function(o){
     var open = state.histOpen === o.key;
-    h += '<tr><td>' + o.num + '</td><td>' + esc(o.name) + '</td><td>' + o.rows.length + '번</td><td>' + o.avg + '%</td><td>' + o.firstPct + '% → ' + o.lastPct + '%</td><td>' + esc(when(o.lastAt)) + '</td>'
+    h += '<tr><td>' + o.num + '</td><td>' + esc(o.name) + '</td><td>' + o.rows.length + '번</td><td>' + o.avg + '점</td><td>' + o.firstPct + '점 → ' + o.lastPct + '점</td><td>' + esc(when(o.lastAt)) + '</td>'
       + '<td><button class="btn small" data-act="hopen" data-key="' + esc(o.key) + '" aria-expanded="' + open + '">' + (open ? '접기' : '자세히') + '</button></td></tr>';
     if (open) h += '<tr><td colspan="7"><div class="scroll"><table><thead><tr><th>날짜</th><th>문제</th><th>방식</th><th>점수</th></tr></thead><tbody>' + o.rows.slice().reverse().map(histRow).join('') + '</tbody></table></div></td></tr>';
   });
   h += '</tbody></table></div></section>';
   var sets = {}, order = [];
   list.forEach(function(r){ var o = sets[r.setId]; if (!o){ o = sets[r.setId] = { title: r.title, n: 0, sc: 0, ct: 0, last: '' }; order.push(o); } o.n++; o.sc += r.score; o.ct += r.count; if (r.at > o.last){ o.last = r.at; o.title = r.title; } });
-  h += '<section class="panel stack"><h2>세트별 기록</h2><div class="scroll"><table><thead><tr><th>문제 세트</th><th>푼 횟수</th><th>평균 정답률</th><th>최근 푼 날</th></tr></thead><tbody>'
-    + order.map(function(o){ return '<tr><td class="wrap">' + esc(o.title) + '</td><td>' + o.n + '번</td><td>' + pct(o.sc, o.ct) + '%</td><td>' + esc(when(o.last)) + '</td></tr>'; }).join('') + '</tbody></table></div></section></div>';
+  h += '<section class="panel stack"><h2>세트별 기록</h2><div class="scroll"><table><thead><tr><th>문제 세트</th><th>푼 횟수</th><th>평균 점수</th><th>최근 푼 날</th></tr></thead><tbody>'
+    + order.map(function(o){ return '<tr><td class="wrap">' + esc(o.title) + '</td><td>' + o.n + '번</td><td>' + pct(o.sc, o.ct) + '점</td><td>' + esc(when(o.last)) + '</td></tr>'; }).join('') + '</tbody></table></div></section></div>';
   return h;
 }
 function buildHistTsv(){
-  var lines = [['날짜', '번호', '이름', '문제 세트', '방식', '점수', '문항 수', '정답률(%)', '틀린 문제'].join('\t')];
+  var lines = [['날짜', '번호', '이름', '문제 세트', '방식', '맞힌 문제 수', '문항 수', '점수(100점)', '틀린 문제'].join('\t')];
   (state.hist || []).forEach(function(r){
     lines.push([when(r.at), r.num, r.name, r.title, modeName(r.mode), r.score, r.count, pct(r.score, r.count), wrongNums(r).join(' ')].join('\t'));
   });
   return lines.join('\n');
 }
 function buildTsv(){
-  var a = aggregate(), head = ['번호', '이름', '처음 점수', '문항 수', '틀린 문제', '복습 끝냄', '푼 횟수'];
+  var a = aggregate(), head = ['번호', '이름', '점수(100점)', '맞힌 문제 수', '문항 수', '틀린 문제', '복습 끝냄', '푼 횟수'];
   for (var i = 1; i <= a.total; i++) head.push(i + '번');
   var lines = [head.join('\t')];
   a.rows.forEach(function(r){
-    lines.push([r.num, r.name, r.score, a.total, wrongNums(r).join(' '), r.done ? 'O' : '', r.tries].concat(r.first.split('').map(function(c){ return c === '1' ? 'O' : 'X'; })).join('\t'));
+    lines.push([r.num, r.name, pct(r.score, a.total), r.score, a.total, wrongNums(r).join(' '), r.done ? 'O' : '', r.tries].concat(r.first.split('').map(function(c){ return c === '1' ? 'O' : 'X'; })).join('\t'));
   });
-  lines.push(['', '틀린 학생 수', '', '', '', '', ''].concat(a.stats.map(function(s){ return s.wrong; })).join('\t'));
+  lines.push(['', '틀린 학생 수', '', '', '', '', '', ''].concat(a.stats.map(function(s){ return s.wrong; })).join('\t'));
   return lines.join('\n');
 }
 function viewReview(){
@@ -1092,9 +1092,10 @@ function viewStudy(){
 function viewResult(){
   var p = state.play, total = p.queue.length, right = p.results.filter(Boolean).length, qs = p.set.questions, all = !p.wrong.length;
   var h = '<section class="panel stack" style="text-align:center;align-items:center"><span class="card-label">' + esc(p.set.title) + (p.round > 1 ? ' · 다시 풀기 ' + (p.round - 1) + '회차' : '') + '</span>'
-    + '<div class="score">' + right + '<small> / ' + total + '</small></div>'
+    + '<div class="score">' + pct(p.firstScore, qs.length) + '<small>점</small></div>'
+    + '<p><b>100점 만점</b> · ' + qs.length + '문제 중 ' + p.firstScore + '문제 정답' + (p.round > 1 ? ' (처음 풀었을 때의 점수)' : '') + '</p>'
     + '<h2>' + (all ? (p.round === 1 ? '한 번에 다 맞혔어요!' : '틀렸던 문제까지 모두 맞혔어요!') : right / total >= 0.7 ? '잘했어요. 틀린 문제만 한 번 더!' : '괜찮아요. 틀린 문제를 다시 풀면 내 것이 돼요.') + '</h2>'
-    + '<p class="muted">' + (p.round > 1 ? '처음 점수 ' + p.firstScore + ' / ' + qs.length + ' · ' : '') + '가장 길게 이어 맞힌 문제 ' + p.best + '개</p>';
+    + '<p class="muted">' + (p.round > 1 ? '이번 다시 풀기: ' + total + '문제 중 ' + right + '문제 정답 · ' : '') + '가장 길게 이어 맞힌 문제 ' + p.best + '개</p>';
   if (p.send === 'sending') h += '<p class="muted">결과를 선생님께 보내는 중…</p>';
   else if (p.send === 'sent') h += '<p class="muted">결과를 선생님께 보냈어요.</p>';
   else if (p.send === 'failed') h += '<div class="row" style="justify-content:center"><span class="badge warn">결과를 보내지 못했어요</span><button class="btn small" data-act="resend">다시 보내기</button></div><p class="muted">' + esc(p.sendError || '') + '</p>';
