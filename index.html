@@ -284,6 +284,10 @@ html.wide body{background:var(--card)}
 .wide .qline>div{flex:1;min-width:0}
 @media (hover:hover){.wide button.choice:hover:not(:disabled),.wide .btn:hover{border-color:var(--key)}.wide button.choice:not([aria-pressed="true"]):hover{background:var(--card)}}
 @media (min-width:760px){.qsplit{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}}
+/* ---------- 풀던 문제 안내 ---------- */
+.goon{background:var(--ok-soft);border:2px solid var(--ok);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.goon h2{color:var(--ok)}
+.goon .btn.primary{background:var(--ok);border-color:var(--ok);color:var(--card)}
 /* ---------- 오답 노트 ---------- */
 .wnote{display:flex;flex-direction:column;gap:10px;border-left:6px solid var(--pen)}
 .wnote.done{border-left-color:var(--ok)}
@@ -434,6 +438,7 @@ function viewStudent(){
   }
   var cls = state.cls, lv = state.live;
   if (lv && lv.on && lv.phase !== 'end') h += '<div class="live-banner row spread"><b>실시간 퀴즈가 열렸어요: ' + esc(lv.title) + '</b><button class="btn" data-act="ljoin">참여하기</button></div>';
+  h += goOnHtml(cls);
   h += '<section class="panel"><div class="row spread"><h2>' + esc(cls ? cls.className : '우리 반') + ' · ' + esc(me.num) + '번 ' + esc(me.name) + '</h2>'
     + '<button class="btn small" data-act="leave">로그아웃</button></div>';
   var note = state.smode === 'note', study = !note && state.smode !== 'test', nl = noteLeft();
@@ -920,7 +925,7 @@ function viewNote(){
 }
 /* ---------- 풀기 ---------- */
 /* 풀던 문제 저장: 답을 고르거나 낼 때마다 이 기기에 적어 둔다. 새로고침하거나 나갔다 와도 그 자리부터 이어서 푼다.
-   열쇠는 t:세트(시험 모드), n:세트(오답 노트), p:세트(개념 문제). 끝까지 풀면 지운다 */
+   열쇠는 t:세트(시험 모드), n:세트(오답 노트), p:세트(개념 문제), r:세트(실시간 퀴즈에서 틀린 문제). 끝까지 풀면 지운다 */
 var KEEP = ['aid', 'queue', 'pos', 'round', 'results', 'wrong', 'streak', 'best', 'first', 'picks', 'firstScore', 'back', 'again', 'tried', 'st', 'sel', 'later'];
 function playKey(){ return 'qc.play.' + me.num + '.' + me.name; }
 function playRec(k){ return me ? (lsGet(playKey(), {}) || {})[k] : null; }
@@ -928,21 +933,34 @@ function savePlay(drop){
   var p = state.play; if (!me || !p || !p.key) return;
   var a = lsGet(playKey(), {}) || {}, some = p.round > 1 || answered(p) > 0 || p.sel.some(function(v){ return v && v.length; });
   if (drop || !some) delete a[p.key];
-  else { var o = a[p.key] = { at: Date.now() }; KEEP.forEach(function(f){ o[f] = p[f]; }); }
+  else { var o = a[p.key] = { at: Date.now(), title: p.set.title }; KEEP.forEach(function(f){ o[f] = p[f]; }); }
   lsSet(playKey(), a);
 }
 async function resumePlay(k){
   var rec = playRec(k), id = k.slice(2); if (!rec) return false;
   var set = (await api('loadSet', { setId: id })).set;
   if (k[0] === 'p') startPractice(set, false, id);
-  else startPlay(set, k[0] === 'n' ? { srcId: id, note: id } : { setId: id });
+  else startPlay(set, k[0] === 'n' ? { srcId: id, note: id } : { setId: id, key: k });
   var p = state.play, n = p.set.questions.length;
   if (!rec.queue.length || !rec.queue.every(function(i){ return i < n; })) return false;
-  KEEP.forEach(function(f){ p[f] = rec[f]; });
+  p.key = k; KEEP.forEach(function(f){ p[f] = rec[f]; });
   p.results = (p.results || []).map(function(v){ return v === null ? undefined : v; });
   render(); return true;
 }
 function resumeText(k){ var r = playRec(k); return '이어서 풀기 ' + r.results.filter(function(v){ return v != null; }).length + '/' + r.queue.length; }
+// 첫 화면 맨 위: 풀던 문제를 어느 탭에서든 바로 이어서 풀 수 있게 최근 것부터 보여 준다
+function goOnHtml(cls){
+  if (!cls) return '';
+  var all = lsGet(playKey(), {}) || {}, h = '';
+  Object.keys(all).sort(function(a, b){ return all[b].at - all[a].at; }).forEach(function(k){
+    var s = cls.sets.filter(function(x){ return x.id === k.slice(2); })[0], r = all[k];
+    var name = { t: '시험 모드', n: '오답 노트', p: '개념 문제', r: '틀린 문제 다시 풀기' }[k[0]], title = s ? s.title : r.title;
+    if (!title) return;
+    h += '<div class="row spread"><div class="stack" style="gap:0;min-width:0;flex:1 1 200px"><b>' + esc(title) + '</b><span class="muted">' + name + (s ? '' : ' · 선생님이 지금은 닫아 둔 시험지예요. 다시 열리면 이어서 풀 수 있어요.') + '</span></div>'
+      + (s ? '<button class="btn primary" data-act="resume" data-k="' + esc(k) + '">' + resumeText(k) + '</button>' : '') + '</div>';
+  });
+  return h ? '<section class="goon"><h2>풀던 문제가 있어요</h2>' + h + '</section>' : '';
+}
 function freshOk(k){   // 풀던 기록이 있으면 처음부터 하기 전에 한 번 더 묻는다
   if (!playRec(k) || state.confirmDel === k){ state.confirmDel = null; return true; }
   state.confirmDel = k; toast('풀던 기록이 지워져요. 처음부터 하려면 한 번 더 누르세요.'); return false;
@@ -962,7 +980,7 @@ function startPlay(set, opts){
   var order = set.questions.map(function(_, i){ return i; });
   state.play = { set: set, setId: opts.setId || '', preview: !!opts.preview, practice: !!opts.practice, aid: uid(), queue: order, pos: 0, round: 1, results: [], wrong: [], streak: 0, best: 0,
     first: order.map(function(){ return 0; }), picks: order.map(function(){ return ''; }), firstScore: null, back: null, st: [], sel: [], later: [], pv: {}, send: '', srcId: opts.srcId || opts.setId || '', pscroll: null,
-    note: opts.note || '', key: opts.preview ? '' : opts.practice ? (opts.keepId ? 'p:' + opts.keepId : '') : opts.note ? 'n:' + opts.note : opts.setId ? 't:' + opts.setId : '' };
+    note: opts.note || '', key: opts.key ? opts.key : opts.preview ? '' : opts.practice ? (opts.keepId ? 'p:' + opts.keepId : '') : opts.note ? 'n:' + opts.note : opts.setId ? 't:' + opts.setId : '' };
   if (opts.queue) state.play.queue = opts.queue;
   state.view = 'play'; render(); window.scrollTo(0, 0);
 }
@@ -1447,7 +1465,7 @@ app.addEventListener('click', function(ev){
     var L = state.live;
     run(async function(){
       var r = await api('loadSet', { setId: L.setId });
-      startPlay(r.set, { setId: L.setId });
+      startPlay(r.set, { setId: L.setId, key: 'r:' + L.setId });
       var p = state.play, wrong = [];
       p.aid = L.gid; p.first = L.first.split('').map(Number);
       p.first.forEach(function(v, i){ if (!v) wrong.push(i); });
